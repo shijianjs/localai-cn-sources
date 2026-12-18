@@ -1,0 +1,41 @@
+{
+  "generatedAt": "2026-12-18T09:24:08Z",
+  "stats": {
+    "models_gallery": {
+      "entries": 2158,
+      "files": 4761,
+      "config_inlined": 725,
+      "config_stub_dropped": 1409,
+      "config_proxied": 2,
+      "files_modelscope": 2901,
+      "files_hf_mirror": 1723,
+      "files_github_proxied": 137
+    },
+    "models_library": {
+      "entries": 2158,
+      "files": 4761,
+      "config_inlined": 725,
+      "config_stub_dropped": 1409,
+      "config_proxied": 2,
+      "files_modelscope": 2901,
+      "files_hf_mirror": 1723,
+      "files_github_proxied": 137
+    },
+    "backends_gallery": {
+      "entries": 1042,
+      "oci_rewritten": 0
+    },
+    "backends_library": {
+      "entries": 1184,
+      "oci_rewritten": 0
+    },
+    "addons": {
+      "entries": 128,
+      "oci_rewritten": 0
+    },
+    "fetchErrors": {},
+    "modelscopeRequests": 2101,
+    "modelscopeMatches": 2347,
+    "modelscopeErrors": 0
+  }
+}

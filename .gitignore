@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Local ModelScope repo file-list cache (decisions live in cache/modelscope-matches.json)
+/cache/modelscope-repos.json
+
+# IDEA: keep only the project icon
+/.idea/*
+!/.idea/icon.svg

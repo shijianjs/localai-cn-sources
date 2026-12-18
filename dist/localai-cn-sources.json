@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-18T09:24:08Z",
+  "localaiVersion": "v5.2.0",
+  "upstream": {
+    "models_gallery": "https://index.localai.io/models",
+    "backends_gallery": "https://index.localai.io/backends",
+    "models_library": "https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/models/index.yaml",
+    "backends_library": "https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/backends/index.yaml",
+    "addons_index": "https://github.com/mudler/LocalAI/releases/download/v5.2.0/addons-index.yaml",
+    "localai_version": "v5.2.0"
+  },
+  "hfMirror": "https://hf-mirror.com",
+  "githubProxies": [
+    "https://fastgit.cc/",
+    "https://gh-proxy.com/"
+  ],
+  "sources": {
+    "models": {
+      "kind": "model",
+      "id": "localai-cn-models",
+      "name": "LocalAI CN models",
+      "format": "gallery",
+      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml",
+      "mirrors": [
+        "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml",
+        "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/gallery/models/index.yaml",
+        "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml"
+      ]
+    },
+    "modelsLibrary": {
+      "kind": "model",
+      "id": "localai-cn-models-library",
+      "name": "LocalAI CN model library",
+      "format": "library",
+      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/models/index.yaml",
+      "mirrors": [
+        "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/models/index.yaml",
+        "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/library/models/index.yaml",
+        "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/models/index.yaml"
+      ]
+    },
+    "backends": {
+      "kind": "backend",
+      "id": "localai-cn-backends",
+      "name": "LocalAI CN backends",
+      "format": "gallery",
+      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml",
+      "mirrors": [
+        "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml",
+        "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/gallery/backends/index.yaml",
+        "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml"
+      ]
+    },
+    "backendsLibrary": {
+      "kind": "backend",
+      "id": "localai-cn-backends-library",
+      "name": "LocalAI CN backend library",
+      "format": "library",
+      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/backends/index.yaml",
+      "mirrors": [
+        "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/backends/index.yaml",
+        "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/library/backends/index.yaml",
+        "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/backends/index.yaml"
+      ]
+    },
+    "addons": {
+      "kind": "addon",
+      "id": "localai-cn-addons",
+      "name": "LocalAI CN add-ons",
+      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/addons/index.yaml",
+      "policy": {
+        "requireSignature": true,
+        "issuer": "https://token.actions.githubusercontent.com",
+        "identity": "https://github.com/mudler/LocalAI/.github/workflows/addons-package.yml@refs/tags/v5.2.0"
+      }
+    }
+  },
+  "defaultSourceIdsToDisable": [
+    "localai",
+    "localai-backends",
+    "official",
+    "official-models",
+    "official-backends"
+  ],
+  "stats": {
+    "models_gallery": {
+      "entries": 2158,
+      "files": 4761,
+      "config_inlined": 725,
+      "config_stub_dropped": 1409,
+      "config_proxied": 2,
+      "files_modelscope": 2901,
+      "files_hf_mirror": 1723,
+      "files_github_proxied": 137
+    },
+    "models_library": {
+      "entries": 2158,
+      "files": 4761,
+      "config_inlined": 725,
+      "config_stub_dropped": 1409,
+      "config_proxied": 2,
+      "files_modelscope": 2901,
+      "files_hf_mirror": 1723,
+      "files_github_proxied": 137
+    },
+    "backends_gallery": {
+      "entries": 1042,
+      "oci_rewritten": 0
+    },
+    "backends_library": {
+      "entries": 1184,
+      "oci_rewritten": 0
+    },
+    "addons": {
+      "entries": 128,
+      "oci_rewritten": 0
+    },
+    "fetchErrors": {},
+    "modelscopeRequests": 2101,
+    "modelscopeMatches": 2347,
+    "modelscopeErrors": 0
+  }
+}

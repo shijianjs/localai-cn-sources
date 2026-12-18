@@ -1,0 +1,7 @@
+# Merge with: docker compose -f docker-compose.yaml -f docker-compose.override.yaml up -d
+services:
+  localai:
+    environment:
+      HF_ENDPOINT: https://hf-mirror.com
+      LOCALAI_GALLERIES: '[{"name":"localai-cn","url":"https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml","mirrors":["https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml","https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/gallery/models/index.yaml","https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml"]}]'
+      LOCALAI_BACKEND_GALLERIES: '[{"name":"localai-cn","url":"https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml","mirrors":["https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml","https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/gallery/backends/index.yaml","https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml"]}]'

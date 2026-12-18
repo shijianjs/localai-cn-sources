@@ -1,0 +1,62 @@
+name: Refresh indexes
+
+on:
+  schedule:
+    # Daily at 20:10 UTC = 04:10 Asia/Shanghai
+    - cron: "10 20 * * *"
+  workflow_dispatch:
+    inputs:
+      refresh_modelscope:
+        description: Re-check every file on ModelScope (ignore cached decisions)
+        type: boolean
+        default: false
+      no_modelscope:
+        description: Skip ModelScope lookups (hf-mirror only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-indexes
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Regenerate indexes
+        run: |
+          args=""
+          if [ "${{ inputs.refresh_modelscope }}" = "true" ]; then args="$args --refresh-cache"; fi
+          if [ "${{ inputs.no_modelscope }}" = "true" ]; then args="$args --no-modelscope"; fi
+          python scripts/generate.py $args
+
+      - name: Validate generated indexes
+        run: python scripts/generate.py --validate-only
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist cache/modelscope-matches.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "chore: refresh indexes ($(date -u +%Y-%m-%d))"
+          git push

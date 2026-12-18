@@ -1,0 +1,81 @@
+# Configuration for scripts/generate.py.
+#
+# Everything here is a default; command-line flags can override the important
+# ones (see `python scripts/generate.py --help`).
+
+# Where the official registries live. The model/backend gallery indexes are the
+# ones a release build of LocalAI (v5.2.x) reads by default; the *library*
+# indexes are the source of truth on master and are read by master builds.
+upstream:
+  # Official models (gallery format) — default source `localai` in LocalAI v5.2
+  models_gallery: https://index.localai.io/models
+  # Official backends (gallery format) — default source `localai-backends`
+  backends_gallery: https://index.localai.io/backends
+  # Official model library (library format) — source `official-models`
+  models_library: https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/models/index.yaml
+  # Official backend library (library format) — source `official-backends`
+  backends_library: https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/backends/index.yaml
+  # Official add-ons index attached to the LocalAI release.
+  addons_index: https://github.com/mudler/LocalAI/releases/download/v5.2.0/addons-index.yaml
+  # LocalAI release the add-ons index belongs to (used in generated docs).
+  localai_version: v5.2.0
+
+# GitHub download proxy. Resource URLs in generated indexes are prefixed with
+# the first entry, e.g. https://fastgit.cc/https://raw.githubusercontent.com/...
+# Index mirrors use every entry in order.
+github:
+  proxies:
+    - https://fastgit.cc/
+    - https://gh-proxy.com/
+  # Optional public node lists (hubp-style {"data": ["host", ...]}). Read by
+  # scripts/probe_proxies.py to discover/rank candidates; never written into
+  # generated indexes unless you copy them into proxies above.
+  proxy_nodes_urls:
+    - https://hubp.tbedu.top/nodes.json
+
+# HuggingFace fallback: any model file not found on ModelScope is rewritten to
+# this host (https://huggingface.co/... -> https://hf-mirror.com/...).
+hf:
+  mirror: https://hf-mirror.com
+
+# ModelScope matching. A file is only rewritten to ModelScope when ModelScope
+# lists a file with the same sha256 (and size, when known) as the official
+# index entry.
+modelscope:
+  enabled: true
+  base_url: https://modelscope.cn
+  # When owner/repo is absent or missing the file, search ModelScope by repo
+  # name and check exact-name candidates (e.g. AI-ModelScope/<repo>).
+  search_fallback: true
+  max_search_candidates: 6
+  workers: 6
+  # Re-check previously unmatched files after this many days.
+  recheck_after_days: 30
+
+# Model base config YAMLs (the `url: github:...` field) are inlined into the
+# index as `config_file` / `model.configFile`, so LocalAI does not need to
+# fetch them from GitHub on every list/install. The pure stub virtual.yaml is
+# simply dropped (LocalAI already treats a missing url the same way).
+models:
+  inline_configs: true
+
+# Optional OCI registry mirrors for backend/add-on images. Registry host ->
+# replacement host. Example (verify it works and that signatures still verify
+# before relying on it):
+#   oci:
+#     registry_mirrors:
+#       quay.io: quay.m.daocloud.io
+oci:
+  registry_mirrors: {}
+
+# Where the generated indexes are published. Used to build the URLs written
+# into dist/localai-cn-sources.json, dist/localai-cn.env and the compose file.
+publish:
+  repo: shijianjs/localai-cn-sources
+  branch: main
+
+cache:
+  dir: cache
+  modelscope_matches: cache/modelscope-matches.json
+  # Local-only cache of ModelScope repo file listings (not committed).
+  modelscope_repos: cache/modelscope-repos.json
