@@ -50,7 +50,8 @@ curl 'http://localhost:6547/api/plugins/catalog?limit=20'
 - **HF 文件改写规则**：只有 ModelScope 上存在 **sha256 相同** 的文件才改写为 ModelScope 固定 commit 的
   resolve URL；否则改写为 `hf.mirror`（默认 `https://hf-mirror.com`）。`huggingface://` 也要转成显式 https URL。
 - **GitHub 资源下载**（`github.com/.../releases/download/...`、`raw.githubusercontent.com/...`）统一加
-  `github.proxies[0]` 前缀；信息性链接（`urls`、`icon`、描述里的链接）不改写。
+  `github.proxies[0]` 前缀；信息性链接（`urls`、`icon`、描述里的链接）不改写。默认 gh-proxy 优先、
+  fastgit 回退：fastgit 的 raw 缓存会在推送后滞后，曾导致 LocalAI 拉到旧的后端索引。
 - **OCI 镜像走 DaoCloud 白名单过滤**：`oci.registry_mirrors` 默认映射到 DaoCloud
   （`quay.io → quay.m.daocloud.io`、`docker.io → docker.m.daocloud.io`），并用 `oci.allowlist_url`
   拉取 DaoCloud `allows.txt`（精确 / `*` 单段 / `**` 任意段）。只有白名单命中的镜像才替换 registry host，

@@ -26,9 +26,12 @@ upstream:
 # the first entry, e.g. https://fastgit.cc/https://raw.githubusercontent.com/...
 # Index mirrors use every entry in order.
 github:
+  # gh-proxy first: it serves fresh raw.githubusercontent content after a push.
+  # fastgit.cc cached the old backends index for hours after the oci:// fix,
+  # so it is kept only as a mirror/fallback.
   proxies:
-    - https://fastgit.cc/
     - https://gh-proxy.com/
+    - https://fastgit.cc/
   # Optional public node lists (hubp-style {"data": ["host", ...]}). Read by
   # scripts/probe_proxies.py to discover/rank candidates; never written into
   # generated indexes unless you copy them into proxies above.

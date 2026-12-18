@@ -10,7 +10,7 @@
       "name": "localai",
       "source": {
         "source": "git-subdir",
-        "url": "https://fastgit.cc/https://github.com/mudler/LocalAI.git",
+        "url": "https://gh-proxy.com/https://github.com/mudler/LocalAI.git",
         "path": "plugins/localai",
         "sha": "ad088f92f9643c489094812ce6d9e5da718b735f"
       },
@@ -29,7 +29,7 @@
       "name": "frontend-design",
       "source": {
         "source": "git-subdir",
-        "url": "https://fastgit.cc/https://github.com/anthropics/claude-plugins-official.git",
+        "url": "https://gh-proxy.com/https://github.com/anthropics/claude-plugins-official.git",
         "path": "plugins/frontend-design",
         "sha": "0fbfda5a91f4adc311daca25acc99132f40f0b6e"
       },
@@ -48,7 +48,7 @@
       "name": "python-development",
       "source": {
         "source": "git-subdir",
-        "url": "https://fastgit.cc/https://github.com/wshobson/agents.git",
+        "url": "https://gh-proxy.com/https://github.com/wshobson/agents.git",
         "path": "plugins/python-development",
         "sha": "c96b5f6552dba32e4492307493ee613581430715"
       },
@@ -67,7 +67,7 @@
       "name": "developer-essentials",
       "source": {
         "source": "git-subdir",
-        "url": "https://fastgit.cc/https://github.com/wshobson/agents.git",
+        "url": "https://gh-proxy.com/https://github.com/wshobson/agents.git",
         "path": "plugins/developer-essentials",
         "sha": "c96b5f6552dba32e4492307493ee613581430715"
       },
@@ -86,7 +86,7 @@
       "name": "documentation-standards",
       "source": {
         "source": "git-subdir",
-        "url": "https://fastgit.cc/https://github.com/wshobson/agents.git",
+        "url": "https://gh-proxy.com/https://github.com/wshobson/agents.git",
         "path": "plugins/documentation-standards",
         "sha": "c96b5f6552dba32e4492307493ee613581430715"
       },
@@ -105,7 +105,7 @@
       "name": "shell-scripting",
       "source": {
         "source": "git-subdir",
-        "url": "https://fastgit.cc/https://github.com/wshobson/agents.git",
+        "url": "https://gh-proxy.com/https://github.com/wshobson/agents.git",
         "path": "plugins/shell-scripting",
         "sha": "c96b5f6552dba32e4492307493ee613581430715"
       },
@@ -124,7 +124,7 @@
       "name": "unit-testing",
       "source": {
         "source": "git-subdir",
-        "url": "https://fastgit.cc/https://github.com/wshobson/agents.git",
+        "url": "https://gh-proxy.com/https://github.com/wshobson/agents.git",
         "path": "plugins/unit-testing",
         "sha": "c96b5f6552dba32e4492307493ee613581430715"
       },

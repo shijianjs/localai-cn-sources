@@ -48,7 +48,7 @@ LocalAI 的资源来源不止「模型库」一个，下面这些都会影响国
 | **插件 marketplace**（Claude Code plugin format） | `raw.githubusercontent.com/mudler/LocalAI/v5.2.0/plugins/.claude-plugin/marketplace.json` | 生成 `dist/plugins/marketplace.json`，7 个 `git-subdir` source 加 GitHub 代理前缀 |
 | **模型条目里的基础配置** `url: github:mudler/LocalAI/gallery/*.yaml` | GitHub raw（57 个文件，2136 处引用） | **内联**进索引（`config_file` / `model.configFile`），不再逐条去 GitHub 拉取；纯占位 `virtual.yaml` 直接删除 `url` |
 | **模型文件** | `huggingface.co/...`、`huggingface://...` | 优先 **ModelScope**（仅当 sha256 完全一致，且固定到具体 commit）；找不到则换 `hf-mirror.com` |
-| **GitHub 资源下载** | `github.com/.../releases/download/...`、`raw.githubusercontent.com/...` | 加可配置的 GitHub 代理前缀（默认 `https://fastgit.cc/`，可换成 `https://gh-proxy.com/` 等） |
+| **GitHub 资源下载** | `github.com/.../releases/download/...`、`raw.githubusercontent.com/...` | 加可配置的 GitHub 代理前缀（默认 `https://gh-proxy.com/`，`https://fastgit.cc/` 作镜像回退） |
 | LocalAI 自身识别 HuggingFace 镜像 | `HF_ENDPOINT` / `HF_MIRROR` | 生成配置里同时设置 `HF_ENDPOINT=https://hf-mirror.com` |
 | 后端 / 附加组件 OCI 镜像 | `quay.io/go-skynet/local-ai-backends:*`、`quay.io/go-skynet/local-ai-addons:*` | 映射到 **DaoCloud**（`quay.m.daocloud.io` / `docker.m.daocloud.io`），按 `allows.txt` 白名单过滤；后端/附加组件镜像已加入白名单，当前全部改写 |
 | LocalAI 自身 Docker 镜像 | `localai/localai:latest-*` | 已在 DaoCloud 白名单，Docker Desktop 配 `https://docker.m.daocloud.io` 或直接用 `docker.m.daocloud.io/localai/localai:<tag>` |
@@ -200,7 +200,7 @@ docker exec localai-localai-1 /local-ai library add \
 | --- | --- |
 | `upstream.*` | 六个官方索引地址（含插件 marketplace）与 `localai_version`；默认即上表所列官方地址。 |
 | `upstream.plugin_marketplace` | 官方插件 marketplace JSON；生成时把 `source.url` 中的 GitHub 地址加代理前缀。 |
-| `github.proxies` | GitHub 代理列表，**第一个**写入资源 URL 前缀，全部用于索引 mirrors。默认 `https://fastgit.cc/`、`https://gh-proxy.com/`。 |
+| `github.proxies` | GitHub 代理列表，**第一个**写入资源 URL 前缀，全部用于索引 mirrors。默认 `https://gh-proxy.com/`、`https://fastgit.cc/`；gh-proxy 在推送后能较快拿到新内容，fastgit 的 raw 缓存可能滞后数小时。 |
 | `github.proxy_nodes_urls` | 公共节点列表地址（默认 `https://hubp.tbedu.top/nodes.json`），供 `probe_proxies.py` 发现与测速；不会自动写进索引。 |
 | `hf.mirror` | HuggingFace 回退域名，默认 `https://hf-mirror.com`。 |
 | `modelscope.enabled` | 是否查询 ModelScope；关闭后所有 HF 文件走 `hf.mirror`。 |
@@ -302,6 +302,9 @@ python -m unittest discover -s tests -v
 - **第三方代理是中间人**：模型库索引本身没有签名，经代理拉取的索引理论上可被替换（模型文件仍会按索引里的
   sha256 校验，但索引被改则 sha256 也会被改）。介意的话可以把 `dist/` 自己托管到可信地址，或在配置里
   换成你信任的代理/自建代理；模型基础配置已内联，减少了一次 GitHub 请求。
+- **代理缓存可能滞后**：fastgit.cc 的 `raw.githubusercontent` 缓存曾在 `dist/` 更新后继续返回旧索引数小时，
+  导致 LocalAI 仍拿到改写前的后端 URI。当前默认把 gh-proxy 放在 `github.proxies[0]`（源 URL 与资源前缀都用它），
+  fastgit/jsDelivr 只作 mirrors。排查时直接 `curl` 源 URL 确认 `uri:` 字段，不要只看仓库里的 `dist/`。
 - **ModelScope 只接受 sha256 完全一致的文件**；同名仓库缺失时按仓库名精确搜索（不保证覆盖所有模型），
   找不到就回退 hf-mirror。ModelScope 上的非 HuggingFace URL 会让 LocalAI 跳过 HF 安全扫描接口，但 sha256 校验仍生效。
 - **版本漂移**：上游 master 每日变化；本仓库按 `v5.2.0` 生成 gallery 索引，同时生成 library 索引。

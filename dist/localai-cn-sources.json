@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T15:18:37Z",
+  "generatedAt": "2026-12-18T15:24:01Z",
   "localaiVersion": "v5.2.0",
   "upstream": {
     "models_gallery": "https://index.localai.io/models",
@@ -13,8 +13,8 @@
   },
   "hfMirror": "https://hf-mirror.com",
   "githubProxies": [
-    "https://fastgit.cc/",
-    "https://gh-proxy.com/"
+    "https://gh-proxy.com/",
+    "https://fastgit.cc/"
   ],
   "ociRegistryMirrors": {
     "quay.io": "quay.m.daocloud.io",
@@ -27,9 +27,9 @@
       "id": "localai-cn-models",
       "name": "LocalAI CN models",
       "format": "gallery",
-      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml",
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml",
       "mirrors": [
-        "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml",
+        "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml",
         "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/gallery/models/index.yaml",
         "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/models/index.yaml"
       ]
@@ -39,9 +39,9 @@
       "id": "localai-cn-models-library",
       "name": "LocalAI CN model library",
       "format": "library",
-      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/models/index.yaml",
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/models/index.yaml",
       "mirrors": [
-        "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/models/index.yaml",
+        "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/models/index.yaml",
         "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/library/models/index.yaml",
         "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/models/index.yaml"
       ]
@@ -51,9 +51,9 @@
       "id": "localai-cn-backends",
       "name": "LocalAI CN backends",
       "format": "gallery",
-      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml",
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml",
       "mirrors": [
-        "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml",
+        "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml",
         "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/gallery/backends/index.yaml",
         "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/gallery/backends/index.yaml"
       ]
@@ -63,9 +63,9 @@
       "id": "localai-cn-backends-library",
       "name": "LocalAI CN backend library",
       "format": "library",
-      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/backends/index.yaml",
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/backends/index.yaml",
       "mirrors": [
-        "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/backends/index.yaml",
+        "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/backends/index.yaml",
         "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/library/backends/index.yaml",
         "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/library/backends/index.yaml"
       ]
@@ -74,7 +74,7 @@
       "kind": "addon",
       "id": "localai-cn-addons",
       "name": "LocalAI CN add-ons",
-      "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/addons/index.yaml",
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/addons/index.yaml",
       "policy": {
         "requireSignature": true,
         "issuer": "https://token.actions.githubusercontent.com",
@@ -85,9 +85,9 @@
   "pluginMarketplace": {
     "id": "localai-cn",
     "name": "LocalAI CN plugins",
-    "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/plugins/marketplace.json",
+    "url": "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/plugins/marketplace.json",
     "mirrors": [
-      "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/plugins/marketplace.json",
+      "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/plugins/marketplace.json",
       "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/plugins/marketplace.json",
       "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/plugins/marketplace.json"
     ]
