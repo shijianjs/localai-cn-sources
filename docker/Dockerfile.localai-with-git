@@ -1,0 +1,26 @@
+# LocalAI v5.2.0 的官方运行镜像里没有 git，而插件（Claude Code plugin format）
+# 的 git-subdir source 在 /api/plugins/inspect 和 /api/plugins/installs 时会
+# 调用 git init / sparse clone。LocalAI master 已把 git 加进 requirements 阶段，
+# 后续镜像会自带；暂时停留在 v5.2.0 时用这个文件补一个 git 即可。
+#
+# 构建：
+#   docker build -f docker/Dockerfile.localai-with-git \
+#     --build-arg BASE_IMAGE=localai/localai:v5.2.0-gpu-nvidia-cuda-12 \
+#     -t localai-cn:v5.2.0-with-git .
+#
+# 使用：把 docker-compose 里的 image 换成 localai-cn:v5.2.0-with-git。
+ARG BASE_IMAGE=localai/localai:v5.2.0-gpu-nvidia-cuda-12
+FROM ${BASE_IMAGE}
+
+# v5.2.0 镜像的 apt 源是 azure.archive.ubuntu.com，国内经常连不上；先换清华源。
+# 如果未来基础镜像换了源，sed 找不到匹配项也不会让构建失败。
+RUN sed -i 's|http://azure.archive.ubuntu.com/ubuntu/|https://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' \
+        /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true; \
+    apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        git \
+        ca-certificates && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Entrypoint、用户、工作目录全部沿用基础镜像；v5.2.0 默认是 root。

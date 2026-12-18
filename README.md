@@ -5,7 +5,7 @@
 # localai-cn-sources
 
 让 [LocalAI](https://github.com/mudler/LocalAI) 在中国大陆网络环境下尽可能可用：
-把官方的**模型库、后端库、插件（add-on）注册表**转换成国内可下载的版本，并提供一键切换脚本。
+把官方的**模型库、后端库、附加组件（add-on）注册表、插件（plugin）marketplace**转换成国内可下载的版本，并提供一键切换脚本。
 
 本仓库里的 `dist/` 是**脚本从官方索引自动生成**的（每日 CI 刷新），不是手工维护的 YAML。
 官方模型库目前有 2000+ 模型条目、4700+ 个模型文件，手工维护必然过期；生成器 + 决策缓存 + CI
@@ -14,9 +14,25 @@
 当前一次生成（2026-12-18，LocalAI v5.2.0）：模型索引 2158 条 / 4761 个文件，其中 **2901 个文件**
 改写到 ModelScope（sha256 校验一致），**1723 个**回退 `hf-mirror`，**137 个** GitHub 资源下载走代理；
 2136 处模型基础配置里 2134 处内联（1409 个占位直接删 `url`，725 个内联 `config_file`），2 处回退代理 URL。
-OCI 镜像已接入 DaoCloud 白名单过滤（`allows.txt` 1425 条规则，后端/插件镜像已通过
+OCI 镜像已接入 DaoCloud 白名单过滤（`allows.txt` 1425 条规则，后端/附加组件镜像已通过
 [DaoCloud#46529](https://github.com/DaoCloud/public-image-mirror/pull/46529) 加入白名单）：
-后端索引 1787 处引用、后端库 2071 处、插件 128 处全部改写为 `quay.m.daocloud.io` / `docker.m.daocloud.io`。
+后端索引 1787 处引用、后端库 2071 处、附加组件 128 处全部改写为 `quay.m.daocloud.io` / `docker.m.daocloud.io`。
+插件 marketplace 的 7 个 `git-subdir` source 也已加上 GitHub 代理前缀。
+
+## 先分清：附加组件（add-ons）和插件（plugins）
+
+截图里的「附加组件」和「插件」不是同一个东西，注册表、API、安装机制都不同：
+
+| | 附加组件 add-on | 插件 plugin |
+| --- | --- | --- |
+| 本质 | OCI 容器镜像包，提供实际功能/工具（如 Sandbox、calendar） | Claude Code plugin format 的 skills / commands |
+| 官方注册表 | `addons-index.yaml`（随 release 发布） | `plugins/.claude-plugin/marketplace.json` |
+| 管理 API | `/api/library/sources` | `/api/plugins/marketplaces` |
+| 安装机制 | 拉 OCI artifact，按索引里的 digest / policy 校验 | pinned sparse git clone 到指定 SHA，review 文件后安装 |
+| 本仓库产物 | `dist/addons/index.yaml` | `dist/plugins/marketplace.json` |
+| 国内化方式 | registry host → DaoCloud | `source.url` → GitHub 代理 |
+
+**两者都已做替换**：附加组件走 `localai-cn-addons`，插件走 `localai-cn` marketplace。
 
 ## 覆盖了哪些扩展点（以及容易漏掉的）
 
@@ -28,12 +44,13 @@ LocalAI 的资源来源不止「模型库」一个，下面这些都会影响国
 | 模型库索引（library，master 默认启用） | `raw.githubusercontent.com/mudler/LocalAI/master/gallery/models/index.yaml` | 生成 `dist/library/models/index.yaml` |
 | 后端画廊索引（gallery） | `https://index.localai.io/backends` | 生成 `dist/gallery/backends/index.yaml` |
 | 后端库索引（library） | `raw.githubusercontent.com/mudler/LocalAI/master/gallery/backends/index.yaml` | 生成 `dist/library/backends/index.yaml` |
-| 插件注册表（add-on library） | `github.com/mudler/LocalAI/releases/download/v5.2.0/addons-index.yaml` | 生成 `dist/addons/index.yaml` |
+| 附加组件注册表（add-on library） | `github.com/mudler/LocalAI/releases/download/v5.2.0/addons-index.yaml` | 生成 `dist/addons/index.yaml` |
+| **插件 marketplace**（Claude Code plugin format） | `raw.githubusercontent.com/mudler/LocalAI/v5.2.0/plugins/.claude-plugin/marketplace.json` | 生成 `dist/plugins/marketplace.json`，7 个 `git-subdir` source 加 GitHub 代理前缀 |
 | **模型条目里的基础配置** `url: github:mudler/LocalAI/gallery/*.yaml` | GitHub raw（57 个文件，2136 处引用） | **内联**进索引（`config_file` / `model.configFile`），不再逐条去 GitHub 拉取；纯占位 `virtual.yaml` 直接删除 `url` |
 | **模型文件** | `huggingface.co/...`、`huggingface://...` | 优先 **ModelScope**（仅当 sha256 完全一致，且固定到具体 commit）；找不到则换 `hf-mirror.com` |
 | **GitHub 资源下载** | `github.com/.../releases/download/...`、`raw.githubusercontent.com/...` | 加可配置的 GitHub 代理前缀（默认 `https://fastgit.cc/`，可换成 `https://gh-proxy.com/` 等） |
 | LocalAI 自身识别 HuggingFace 镜像 | `HF_ENDPOINT` / `HF_MIRROR` | 生成配置里同时设置 `HF_ENDPOINT=https://hf-mirror.com` |
-| 后端 / 插件 OCI 镜像 | `quay.io/go-skynet/local-ai-backends:*`、`quay.io/go-skynet/local-ai-addons:*` | 映射到 **DaoCloud**（`quay.m.daocloud.io` / `docker.m.daocloud.io`），按 `allows.txt` 白名单过滤；后端/插件镜像已加入白名单，当前全部改写 |
+| 后端 / 附加组件 OCI 镜像 | `quay.io/go-skynet/local-ai-backends:*`、`quay.io/go-skynet/local-ai-addons:*` | 映射到 **DaoCloud**（`quay.m.daocloud.io` / `docker.m.daocloud.io`），按 `allows.txt` 白名单过滤；后端/附加组件镜像已加入白名单，当前全部改写 |
 | LocalAI 自身 Docker 镜像 | `localai/localai:latest-*` | 已在 DaoCloud 白名单，Docker Desktop 配 `https://docker.m.daocloud.io` 或直接用 `docker.m.daocloud.io/localai/localai:<tag>` |
 
 ## 转换流程
@@ -45,6 +62,7 @@ flowchart LR
   C[官方 backends gallery] --> T
   D[官方 backends library] --> T
   E[官方 addons index] --> T
+  G[官方 plugin marketplace] --> T
   F[57 个模型基础配置 yaml] --> T
   M[ModelScope API<br/>sha256 匹配 + 缓存] --> T
   T --> O1[dist/gallery/models]
@@ -52,6 +70,7 @@ flowchart LR
   T --> O3[dist/gallery/backends]
   T --> O4[dist/library/backends]
   T --> O5[dist/addons]
+  T --> O7[dist/plugins/marketplace.json]
   T --> O6[localai-cn-sources.json<br/>localai-cn.env<br/>docker-compose.override.yaml]
 ```
 
@@ -70,10 +89,12 @@ flowchart LR
    - 决策缓存写入 `cache/modelscope-matches.json`；未命中的条目默认 30 天后再查，`--refresh-cache` 强制全查。
 3. **GitHub 资源下载**：`files[].uri` 里指向 `github.com/.../releases/download/...` 或
    `raw.githubusercontent.com/...` 的地址加 `github.proxies[0]` 前缀。信息性链接（`urls`、`icon`、描述）不改写。
-4. **后端 / 插件 OCI 镜像**：默认配置 DaoCloud 映射（`quay.io → quay.m.daocloud.io`、`docker.io → docker.m.daocloud.io`），
+4. **后端 / 附加组件 OCI 镜像**：默认配置 DaoCloud 映射（`quay.io → quay.m.daocloud.io`、`docker.io → docker.m.daocloud.io`），
    并用 `oci.allowlist_url` 读取 DaoCloud 的 `allows.txt` 做白名单过滤（精确匹配、`*` 不跨 `/`、`**` 跨 `/`）。
    只有白名单命中的镜像才替换 registry host，**digest、policy 字段不动**；未命中的保持原地址，
-   避免 DaoCloud 返回 403 把后端/插件安装弄坏。白名单拉取失败时也保持原地址（fail-safe）。
+   避免 DaoCloud 返回 403 把后端/附加组件安装弄坏。白名单拉取失败时也保持原地址（fail-safe）。
+5. **插件 marketplace**：读取上游 `marketplace.json`，只给 `plugins[].source.url` 中指向 GitHub 的地址
+   加 `github.proxies[0]` 前缀；`sha`、`path`、`source: git-subdir` 全部原样保留，所以仍是 pinned 到具体 commit 的 sparse clone。
 
 ## 快速使用
 
@@ -81,7 +102,8 @@ flowchart LR
 
 生成的索引托管在本仓库 `main` 分支的 `dist/` 下，LocalAI 通过 GitHub 代理或 jsDelivr 拉取。
 `apply_sources.py` 调用 LocalAI 自带的 `/api/library/sources` 接口：禁用官方默认源，添加带 mirrors 的
-`localai-cn-*` 源。
+`localai-cn-*` 源；同时调用 `/api/plugins/marketplaces`，把插件 marketplace 切到 `localai-cn`。
+这是两套独立 API，分别对应「附加组件」和「插件」。
 
 ```bash
 python scripts/apply_sources.py --url http://localhost:6547
@@ -95,11 +117,11 @@ docker compose restart localai     # 或 docker restart <容器名>
 - `--format auto|gallery|library`：模型索引用哪种格式，默认 `auto`。LocalAI v5.2 Docker 镜像默认读
   library（`official-models` 开），此时自动选 library；如果当前启用的官方源是 gallery（`localai` 开），
   自动选 gallery。`--library` 是 `--format library` 的别名。
-- `--keep-official`：保留官方 add-on 源，不添加镜像的 add-on 源。
+- `--keep-official`：保留官方附加组件源和官方插件 marketplace，不添加镜像版本。
 - `--dry-run`：只打印将要做的事。
 
 脚本会把默认的 `localai`、`localai-backends`、`official`、`official-models`、`official-backends` 关掉，
-然后添加：
+并禁用官方插件 marketplace `localai`，然后添加：
 
 | 源 ID | 类型 | 内容 |
 | --- | --- | --- |
@@ -107,6 +129,10 @@ docker compose restart localai     # 或 docker restart <容器名>
 | `localai-cn-models-library` | model（library） | `dist/library/models/index.yaml`（library 模式） |
 | `localai-cn-backends` | backend（gallery） | `dist/gallery/backends/index.yaml` |
 | `localai-cn-addons` | addon | `dist/addons/index.yaml` |
+
+| 插件 marketplace ID | 内容 |
+| --- | --- |
+| `localai-cn` | `dist/plugins/marketplace.json`（`/api/plugins/marketplaces`，不是 library source） |
 
 说明：用户自加的 backend 源只有在 **gallery 格式**下才会被 LocalAI 后端画廊读取（library 格式的
 backend 源只被 add-on catalog 使用），所以两种模式下后端源都用 gallery 格式；`dist/library/backends/index.yaml`
@@ -120,10 +146,13 @@ curl http://localhost:6547/models/available | head -c 500
 curl http://localhost:6547/backends/galleries
 curl http://localhost:6547/backends/available | head -c 500
 curl http://localhost:6547/api/library/sources
+curl http://localhost:6547/api/plugins/marketplaces
+curl 'http://localhost:6547/api/plugins/catalog?limit=20'
 ```
 
 首次列表需要经代理拉取约 4MB 索引，稍等几秒。`/backends` 返回的是**已安装**的后端列表，
-画廊里可选后端看 `/backends/available`。
+画廊里可选后端看 `/backends/available`。插件 marketplace 与 catalog 可在线刷新，不需要重启；
+但插件 `inspect` / `install` 还需要容器内有 `git`（见「局限与注意事项」）。
 
 ### 方式 B：Docker Compose 环境变量（只切模型/后端画廊）
 
@@ -169,7 +198,8 @@ docker exec localai-localai-1 /local-ai library add \
 
 | 配置项 | 说明 |
 | --- | --- |
-| `upstream.*` | 五个官方索引地址与 `localai_version`；默认即上表所列官方地址。 |
+| `upstream.*` | 六个官方索引地址（含插件 marketplace）与 `localai_version`；默认即上表所列官方地址。 |
+| `upstream.plugin_marketplace` | 官方插件 marketplace JSON；生成时把 `source.url` 中的 GitHub 地址加代理前缀。 |
 | `github.proxies` | GitHub 代理列表，**第一个**写入资源 URL 前缀，全部用于索引 mirrors。默认 `https://fastgit.cc/`、`https://gh-proxy.com/`。 |
 | `github.proxy_nodes_urls` | 公共节点列表地址（默认 `https://hubp.tbedu.top/nodes.json`），供 `probe_proxies.py` 发现与测速；不会自动写进索引。 |
 | `hf.mirror` | HuggingFace 回退域名，默认 `https://hf-mirror.com`。 |
@@ -214,7 +244,8 @@ python -m unittest discover -s tests -v
 | --- | --- |
 | `gallery/models/index.yaml`、`gallery/backends/index.yaml` | LocalAI v5.2 默认 gallery 格式 |
 | `library/models/index.yaml`、`library/backends/index.yaml` | LocalAI master / library 格式（模型库与后端库源） |
-| `addons/index.yaml` | 镜像后的插件注册表 |
+| `addons/index.yaml` | 镜像后的附加组件注册表 |
+| `plugins/marketplace.json` | 镜像后的插件 marketplace（git source 加代理前缀） |
 | `localai-cn-sources.json` | 全部源定义、镜像、上游信息与统计（`apply_sources.py` 读取） |
 | `localai-cn.env`、`docker-compose.override.yaml` | 环境变量 / compose override |
 | `report.json` | 本次生成统计（内联数量、ModelScope 命中数、回退数等） |
@@ -224,15 +255,15 @@ python -m unittest discover -s tests -v
 
 ## 局限与注意事项
 
-- **后端 / 插件 OCI 镜像走 DaoCloud 镜像**：`quay.io/go-skynet/local-ai-backends:*` 和
-  `quay.io/go-skynet/local-ai-addons:*` 是容器镜像，不是模型文件。生成的后端/插件索引已改写为
+- **后端 / 附加组件 OCI 镜像走 DaoCloud 镜像**：`quay.io/go-skynet/local-ai-backends:*` 和
+  `quay.io/go-skynet/local-ai-addons:*` 是容器镜像，不是模型文件。生成的后端/附加组件索引已改写为
   [DaoCloud public-image-mirror](https://github.com/DaoCloud/public-image-mirror)：
   - `quay.io/...` → `quay.m.daocloud.io/...`
   - `localai/localai-backends:...`（Docker Hub）→ `docker.m.daocloud.io/localai/localai-backends:...`
   - `quay.io/go-skynet/local-ai-addons:...` → `quay.m.daocloud.io/go-skynet/local-ai-addons:...`
   白名单限制：DaoCloud 只服务 `allows.txt` 中的镜像，未命中会返回 `403 DENIED`。生成器每次都会拉取
   `allows.txt` 做过滤（精确 / `*` 单段 / `**` 任意段），未命中或拉取失败时保持原地址（fail-safe）。
-  `docker.io/localai/localai`（LocalAI 主镜像）与后端/插件镜像均已加入白名单（后者见
+  `docker.io/localai/localai`（LocalAI 主镜像）与后端/附加组件镜像均已加入白名单（后者见
   [DaoCloud#46529](https://github.com/DaoCloud/public-image-mirror/pull/46529)，2026-12-18 合并）；
   实测 `quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-llama-cpp`、
   `quay.m.daocloud.io/go-skynet/local-ai-addons:calendar-5.2.0`、`docker.m.daocloud.io/localai/localai-backends:latest-cpu-llama-cpp`
@@ -247,6 +278,23 @@ python -m unittest discover -s tests -v
   `/data/addons/sources.json` 给 `localai-cn-addons` 补上和官方相同的 `policy`（issuer +
   `addons-package.yml@refs/tags/v5.2.0` identity）后重启；索引里的 `policy` 字段原样保留在
   `dist/localai-cn-sources.json` 的 `sources.addons.policy` 中。
+- **附加组件与插件是两套系统**：附加组件（add-on）由 `/api/library/sources` 管理，安装的是 OCI 包；
+  插件（plugin）由 `/api/plugins/marketplaces` 管理，安装的是 skills/commands，source 是 pinned git。
+  UI 上两处列表互不通用：替换了 add-on 索引不会自动替换插件 marketplace，`apply_sources.py` 两者都做。
+- **插件 inspect/install 需要容器内有 `git`**：marketplace/catalog 不需要 git，所以镜像替换后就能看到
+  7 个插件；但 `/api/plugins/inspect` 会调用 `git init` + sparse clone，**LocalAI v5.2.0 官方镜像没有 git**，
+  实测报 `git init: exec: "git": executable file not found in $PATH`。LocalAI master 已在 requirements 阶段
+  加入 git，后续镜像会自带；暂时停在 v5.2.0 时可用本仓库的 `docker/Dockerfile.localai-with-git`
+  补一个 git：
+  ```bash
+  docker build -f docker/Dockerfile.localai-with-git \
+    --build-arg BASE_IMAGE=localai/localai:v5.2.0-gpu-nvidia-cuda-12 \
+    -t localai-cn:v5.2.0-with-git .
+  # 然后把 compose 里的 image 换成 localai-cn:v5.2.0-with-git
+  ```
+  已在临时容器（Ubuntu 24.04 + git 2.43.0）验证：`inspect` 返回 token 与 5 个文件，
+  `POST /api/plugins/installs` 成功创建安装任务。注意 `inspect` 拉的是 marketplace 里的 pinned SHA，
+  代理只加在 git URL 前缀上，commit 没有被改写。
 - **第三方代理是中间人**：模型库索引本身没有签名，经代理拉取的索引理论上可被替换（模型文件仍会按索引里的
   sha256 校验，但索引被改则 sha256 也会被改）。介意的话可以把 `dist/` 自己托管到可信地址，或在配置里
   换成你信任的代理/自建代理；模型基础配置已内联，减少了一次 GitHub 请求。
