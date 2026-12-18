@@ -139,6 +139,60 @@ def desired_payload(src: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def apply_plugin_marketplace(
+    client: Client,
+    meta: dict[str, Any],
+    keep_official: bool,
+    dry_run: bool,
+) -> None:
+    """Point the Claude-Code-format plugin marketplace at the mirrored index."""
+    pm = meta.get("pluginMarketplace") or {}
+    url = pm.get("url")
+    if not url:
+        return
+    mid = pm.get("id") or "localai-cn"
+    try:
+        _, listing = client.call("GET", "/api/plugins/marketplaces")
+    except APIError as exc:
+        print(f"warn: plugin marketplace API unavailable ({exc}); skipped", file=sys.stderr)
+        return
+    mps = {m.get("id"): m for m in (listing or {}).get("marketplaces", []) if isinstance(m, dict)}
+    if dry_run:
+        if not keep_official and "localai" in mps and mps["localai"].get("enabled"):
+            print("[dry-run] disable plugin marketplace: localai")
+        cur = mps.get(mid)
+        if cur is None:
+            print(f"[dry-run] add plugin marketplace: {mid} -> {url}")
+        elif cur.get("location") != url:
+            print(f"[dry-run] replace plugin marketplace: {mid} -> {url}")
+        else:
+            print(f"[dry-run] refresh/enable plugin marketplace: {mid}")
+        return
+
+    if not keep_official and "localai" in mps and mps["localai"].get("enabled"):
+        try:
+            client.call("PUT", "/api/plugins/marketplaces/localai", {"enabled": False})
+            print("disabled plugin marketplace: localai")
+        except APIError as exc:
+            print(f"warn: could not disable plugin marketplace localai: {exc}", file=sys.stderr)
+
+    cur = mps.get(mid)
+    try:
+        if cur is not None and cur.get("location") != url:
+            client.call("DELETE", f"/api/plugins/marketplaces/{mid}")
+            cur = None
+        if cur is None:
+            client.call("POST", "/api/plugins/marketplaces", {"source": url, "id": mid})
+            print(f"added plugin marketplace: {mid}")
+        else:
+            if not cur.get("enabled"):
+                client.call("PUT", f"/api/plugins/marketplaces/{mid}", {"enabled": True})
+            client.call("POST", f"/api/plugins/marketplaces/{mid}/refresh")
+            print(f"refreshed plugin marketplace: {mid}")
+    except APIError as exc:
+        print(f"warn: could not configure plugin marketplace {mid}: {exc}", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
@@ -217,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
             actions.append((state, f"{src['id']} ({src['kind']}) -> {src['url']}"))
         for action, desc in actions:
             print(f"[dry-run] {action}: {desc}")
+        apply_plugin_marketplace(client, meta, args.keep_official, dry_run=True)
         return 0
 
     # 1. Disable shipped defaults (and the other format's localai-cn sources).
@@ -265,7 +320,10 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"ERROR adding {sid}: {exc}", file=sys.stderr)
                 return 1
 
-    # 3. Show final state.
+    # 3. Plugin marketplace (Claude Code plugin format; separate from add-ons).
+    apply_plugin_marketplace(client, meta, args.keep_official, dry_run=False)
+
+    # 4. Show final state.
     try:
         _, listing = client.call("GET", "/api/library/sources")
         print("\nLibrary sources now:")
@@ -274,12 +332,23 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  [{state:3}] {s.get('kind'):7} {s.get('id'):24} {s.get('url')}")
     except APIError as exc:
         print(f"warn: could not list sources afterwards: {exc}", file=sys.stderr)
+    try:
+        _, mlist = client.call("GET", "/api/plugins/marketplaces")
+        rows = (mlist or {}).get("marketplaces", [])
+        if rows:
+            print("\nPlugin marketplaces now:")
+            for m in rows:
+                state = "on" if m.get("active") else "off"
+                err = f" lastError={m.get('lastError')}" if m.get("lastError") else ""
+                print(f"  [{state:3}] {m.get('id'):24} {m.get('location')}{err}")
+    except APIError:
+        pass
 
     print(
         "\nDone. Restart LocalAI so the model/backend gallery list picks up the new sources "
         "(e.g. `docker compose restart localai` or `docker restart <container>`); "
-        "the add-on catalog refreshes live. After the restart check GET /models/galleries, "
-        "/models/available and /backends/available."
+        "the add-on catalog and plugin marketplace refresh live. After the restart check "
+        "GET /models/galleries, /models/available, /backends/available and /api/plugins/marketplaces."
     )
     return 0
 

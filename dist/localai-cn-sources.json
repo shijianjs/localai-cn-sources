@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T10:29:45Z",
+  "generatedAt": "2026-12-18T11:28:37Z",
   "localaiVersion": "v5.2.0",
   "upstream": {
     "models_gallery": "https://index.localai.io/models",
@@ -8,6 +8,7 @@
     "models_library": "https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/models/index.yaml",
     "backends_library": "https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/backends/index.yaml",
     "addons_index": "https://github.com/mudler/LocalAI/releases/download/v5.2.0/addons-index.yaml",
+    "plugin_marketplace": "https://raw.githubusercontent.com/mudler/LocalAI/v5.2.0/plugins/.claude-plugin/marketplace.json",
     "localai_version": "v5.2.0"
   },
   "hfMirror": "https://hf-mirror.com",
@@ -81,6 +82,16 @@
       }
     }
   },
+  "pluginMarketplace": {
+    "id": "localai-cn",
+    "name": "LocalAI CN plugins",
+    "url": "https://fastgit.cc/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/plugins/marketplace.json",
+    "mirrors": [
+      "https://gh-proxy.com/https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/plugins/marketplace.json",
+      "https://cdn.jsdelivr.net/gh/shijianjs/localai-cn-sources@main/dist/plugins/marketplace.json",
+      "https://raw.githubusercontent.com/shijianjs/localai-cn-sources/main/dist/plugins/marketplace.json"
+    ]
+  },
   "defaultSourceIdsToDisable": [
     "localai",
     "localai-backends",
@@ -125,6 +136,10 @@
       "oci_not_allowlisted": 0
     },
     "fetchErrors": {},
+    "plugins": {
+      "entries": 7,
+      "sources_proxied": 7
+    },
     "ociAllowlist": {
       "url": "https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt",
       "enabled": true,

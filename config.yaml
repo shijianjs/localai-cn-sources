@@ -17,6 +17,8 @@ upstream:
   backends_library: https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/backends/index.yaml
   # Official add-ons index attached to the LocalAI release.
   addons_index: https://github.com/mudler/LocalAI/releases/download/v5.2.0/addons-index.yaml
+  # Official plugin marketplace (Claude Code plugin format; skills/commands).
+  plugin_marketplace: https://raw.githubusercontent.com/mudler/LocalAI/v5.2.0/plugins/.claude-plugin/marketplace.json
   # LocalAI release the add-ons index belongs to (used in generated docs).
   localai_version: v5.2.0
 

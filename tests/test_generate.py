@@ -469,5 +469,46 @@ class ApplySourcesTest(unittest.TestCase):
         self.assertEqual(kept, ["localai-cn-models", "localai-cn-backends"])
 
 
+class PluginMarketplaceTest(unittest.TestCase):
+    def test_transform_plugin_sources(self):
+        data = {
+            "name": "localai",
+            "plugins": [
+                {
+                    "name": "localai",
+                    "source": {
+                        "source": "git-subdir",
+                        "url": "https://github.com/mudler/LocalAI.git",
+                        "path": "plugins/localai",
+                        "sha": "a" * 40,
+                    },
+                },
+                {
+                    "name": "frontend-design",
+                    "source": {
+                        "source": "git-subdir",
+                        "url": "https://github.com/anthropics/claude-plugins-official.git",
+                        "path": "plugins/frontend-design",
+                        "sha": "b" * 40,
+                    },
+                },
+            ],
+        }
+        out, stats = g.transform_plugin_marketplace(
+            data, proxies=["https://fastgit.cc/", "https://gh-proxy.com/"]
+        )
+        self.assertEqual(stats, {"entries": 2, "sources_proxied": 2})
+        self.assertEqual(
+            out["plugins"][0]["source"]["url"],
+            "https://fastgit.cc/https://github.com/mudler/LocalAI.git",
+        )
+        self.assertEqual(out["plugins"][0]["source"]["sha"], "a" * 40)
+        self.assertEqual(out["plugins"][0]["source"]["path"], "plugins/localai")
+        # Input is not mutated.
+        self.assertEqual(
+            data["plugins"][0]["source"]["url"], "https://github.com/mudler/LocalAI.git"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

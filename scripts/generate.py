@@ -111,6 +111,8 @@ DEFAULT_CONFIG_DATA: dict[str, Any] = {
         "models_library": "https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/models/index.yaml",
         "backends_library": "https://raw.githubusercontent.com/mudler/LocalAI/master/gallery/backends/index.yaml",
         "addons_index": "https://github.com/mudler/LocalAI/releases/download/v5.2.0/addons-index.yaml",
+        # Claude Code plugin format marketplace (skills/commands for agents).
+        "plugin_marketplace": "https://raw.githubusercontent.com/mudler/LocalAI/v5.2.0/plugins/.claude-plugin/marketplace.json",
         "localai_version": "v5.2.0",
     },
     "github": {
@@ -1046,6 +1048,42 @@ def transform_addons_index(
     return out, stats
 
 
+def transform_plugin_marketplace(
+    data: dict[str, Any],
+    *,
+    proxies: list[str],
+) -> tuple[dict[str, Any], dict[str, int]]:
+    """Prefix plugin source git URLs with the configured GitHub proxy.
+
+    LocalAI installs a plugin with a pinned, partial git clone of source.url.
+    The configured proxies (fastgit.cc / gh-proxy.com) serve git smart HTTP, so
+    https://github.com/<owner>/<repo>.git becomes
+    https://<proxy>https://github.com/<owner>/<repo>.git.
+    """
+    stats = {"entries": 0, "sources_proxied": 0}
+    out = copy.deepcopy(data)
+    plugins = out.get("plugins")
+    if not isinstance(plugins, list):
+        return out, stats
+    stats["entries"] = len(plugins)
+    for plugin in plugins:
+        if not isinstance(plugin, dict):
+            continue
+        source = plugin.get("source")
+        if not isinstance(source, dict):
+            continue
+        url = source.get("url")
+        if isinstance(url, str) and (
+            url.startswith("https://github.com/")
+            or url.startswith("https://raw.githubusercontent.com/")
+        ):
+            new = proxy_url(proxies, url)
+            if new != url:
+                source["url"] = new
+                stats["sources_proxied"] += 1
+    return out, stats
+
+
 def collect_hf_needs(entries: list[dict[str, Any]], library: bool) -> dict[str, set[tuple[str, str]]]:
     needed: dict[str, set[tuple[str, str]]] = {}
     for entry in entries:
@@ -1097,6 +1135,7 @@ def published_locations(cfg: dict[str, Any]) -> dict[str, Any]:
         "backends": make("dist/gallery/backends/index.yaml"),
         "backendsLibrary": make("dist/library/backends/index.yaml"),
         "addons": make("dist/addons/index.yaml"),
+        "plugins": make("dist/plugins/marketplace.json"),
     }
 
 
@@ -1105,6 +1144,7 @@ def write_outputs(
     outputs: dict[str, Any],
     stats: dict[str, Any],
     generated_at: str,
+    plugin_marketplace: dict[str, Any] | None = None,
 ) -> None:
     dist = Path("dist")
     (dist / "gallery" / "models").mkdir(parents=True, exist_ok=True)
@@ -1112,6 +1152,7 @@ def write_outputs(
     (dist / "library" / "models").mkdir(parents=True, exist_ok=True)
     (dist / "library" / "backends").mkdir(parents=True, exist_ok=True)
     (dist / "addons").mkdir(parents=True, exist_ok=True)
+    (dist / "plugins").mkdir(parents=True, exist_ok=True)
 
     repo = cfg["publish"]["repo"]
     branch = cfg["publish"]["branch"]
@@ -1128,6 +1169,12 @@ def write_outputs(
     }
     for name, path in targets.items():
         path.write_text(dump_yaml(outputs[name], header=header), encoding="utf-8", newline="\n")
+    if plugin_marketplace is not None:
+        (dist / "plugins" / "marketplace.json").write_text(
+            json.dumps(plugin_marketplace, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
 
     locs = published_locations(cfg)
     addon_policy = None
@@ -1185,6 +1232,12 @@ def write_outputs(
                 "url": locs["addons"]["url"],
                 "policy": addon_policy,
             },
+        },
+        "pluginMarketplace": {
+            "id": "localai-cn",
+            "name": "LocalAI CN plugins",
+            "url": locs["plugins"]["url"],
+            "mirrors": locs["plugins"]["mirrors"],
         },
         "defaultSourceIdsToDisable": [
             "localai",
@@ -1360,6 +1413,29 @@ def validate_dist() -> list[str]:
     ):
         if not Path(rel).exists():
             errors.append(f"missing {rel}")
+    pm_path = Path("dist/plugins/marketplace.json")
+    if not pm_path.exists():
+        errors.append("missing dist/plugins/marketplace.json")
+    else:
+        try:
+            pm = json.loads(pm_path.read_text(encoding="utf-8"))
+            plugins = pm.get("plugins")
+            if not isinstance(plugins, list) or not plugins:
+                errors.append("dist/plugins/marketplace.json: expected a non-empty plugins list")
+            else:
+                for plugin in plugins:
+                    if not isinstance(plugin, dict):
+                        errors.append("dist/plugins/marketplace.json: plugin entry is not an object")
+                        break
+                    src = plugin.get("source")
+                    url = src.get("url") if isinstance(src, dict) else None
+                    if not isinstance(url, str) or not url.startswith("https://"):
+                        errors.append(
+                            f"dist/plugins/marketplace.json: plugin {plugin.get('name')} has no https source url"
+                        )
+                        break
+        except Exception as exc:
+            errors.append(f"dist/plugins/marketplace.json: {exc}")
     meta_path = Path("dist/localai-cn-sources.json")
     if meta_path.exists():
         try:
@@ -1368,6 +1444,8 @@ def validate_dist() -> list[str]:
                 src = (meta.get("sources") or {}).get(key) or {}
                 if not src.get("url"):
                     errors.append(f"dist/localai-cn-sources.json: sources.{key}.url missing")
+            if not (meta.get("pluginMarketplace") or {}).get("url"):
+                errors.append("dist/localai-cn-sources.json: pluginMarketplace.url missing")
         except Exception as exc:
             errors.append(f"dist/localai-cn-sources.json: {exc}")
     return errors
@@ -1416,6 +1494,19 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             fetch_errors[key] = str(exc)
             log(f"  warn: {key} failed: {exc}")
+
+    plugin_marketplace: dict[str, Any] | None = None
+    plugin_stats: dict[str, int] = {"entries": 0, "sources_proxied": 0}
+    if upstream.get("plugin_marketplace"):
+        try:
+            data, source = fetch_upstream(upstream["plugin_marketplace"], proxies)
+            plugin_marketplace, plugin_stats = transform_plugin_marketplace(
+                json.loads(data.decode("utf-8")), proxies=proxies
+            )
+            log(f"  plugin_marketplace: {len(data)} bytes via {source}")
+        except Exception as exc:
+            fetch_errors["plugin_marketplace"] = str(exc)
+            log(f"  warn: plugin_marketplace failed: {exc}")
 
     if "models_gallery" not in fetched and "models_library" not in fetched:
         print("ERROR: no model index could be fetched", file=sys.stderr)
@@ -1535,6 +1626,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
 
     stats["fetchErrors"] = fetch_errors
+    stats["plugins"] = plugin_stats
     stats["ociAllowlist"] = {
         "url": allowlist_url,
         "enabled": oci_allowlist is not None,
@@ -1544,9 +1636,9 @@ def main(argv: list[str] | None = None) -> int:
     stats["modelscopeMatches"] = len(modelscope_lookup)
     stats["modelscopeErrors"] = len(resolver.errors)
 
-    write_outputs(cfg, outputs, stats, generated_at)
+    write_outputs(cfg, outputs, stats, generated_at, plugin_marketplace=plugin_marketplace)
     log("Wrote dist/:")
-    for key in ("models_gallery", "models_library", "backends_gallery", "backends_library", "addons"):
+    for key in ("models_gallery", "models_library", "backends_gallery", "backends_library", "addons", "plugins"):
         if key in stats:
             log(f"  {key}: {json.dumps(stats[key], ensure_ascii=False)}")
     log("Done.")
