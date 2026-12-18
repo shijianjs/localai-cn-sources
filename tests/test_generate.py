@@ -375,5 +375,35 @@ class ModelScopeResolverTest(unittest.TestCase):
             )
 
 
+class ApplySourcesTest(unittest.TestCase):
+    def test_detect_format(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import apply_sources as a
+
+        self.assertEqual(a.detect_format({}, "auto"), "gallery")
+        self.assertEqual(a.detect_format({"official-models": {"enabled": True}}, "auto"), "library")
+        self.assertEqual(a.detect_format({"localai-cn-models-library": {"enabled": True}}, "auto"), "library")
+        self.assertEqual(a.detect_format({"official-models": {"enabled": True}}, "gallery"), "gallery")
+
+    def test_choose_sources_keeps_backends_gallery(self):
+        import apply_sources as a
+
+        meta = {
+            "sources": {
+                "models": {"kind": "model", "id": "localai-cn-models"},
+                "modelsLibrary": {"kind": "model", "id": "localai-cn-models-library"},
+                "backends": {"kind": "backend", "id": "localai-cn-backends"},
+                "backendsLibrary": {"kind": "backend", "id": "localai-cn-backends-library"},
+                "addons": {"kind": "addon", "id": "localai-cn-addons"},
+            }
+        }
+        gallery = [s["id"] for s in a.choose_sources(meta, "gallery", False)]
+        self.assertEqual(gallery, ["localai-cn-models", "localai-cn-backends", "localai-cn-addons"])
+        library = [s["id"] for s in a.choose_sources(meta, "library", False)]
+        self.assertEqual(library, ["localai-cn-models-library", "localai-cn-backends", "localai-cn-addons"])
+        kept = [s["id"] for s in a.choose_sources(meta, "gallery", True)]
+        self.assertEqual(kept, ["localai-cn-models", "localai-cn-backends"])
+
+
 if __name__ == "__main__":
     unittest.main()

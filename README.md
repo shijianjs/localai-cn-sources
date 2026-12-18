@@ -11,6 +11,10 @@
 官方模型库目前有 2000+ 模型条目、4700+ 个模型文件，手工维护必然过期；生成器 + 决策缓存 + CI
 才能在跟随上游的同时，把「哪些文件在 ModelScope 上有同 sha256 的副本」这类昂贵查询缓存下来。
 
+当前一次生成（2026-12-18，LocalAI v5.2.0）：模型索引 2158 条 / 4761 个文件，其中 **2901 个文件**
+改写到 ModelScope（sha256 校验一致），**1723 个**回退 `hf-mirror`，**137 个** GitHub 资源下载走代理；
+2136 处模型基础配置里 2134 处内联（1409 个占位直接删 `url`，725 个内联 `config_file`），2 处回退代理 URL。
+
 ## 覆盖了哪些扩展点（以及容易漏掉的）
 
 LocalAI 的资源来源不止「模型库」一个，下面这些都会影响国内可用性：
@@ -72,16 +76,20 @@ flowchart LR
 
 生成的索引托管在本仓库 `main` 分支的 `dist/` 下，LocalAI 通过 GitHub 代理或 jsDelivr 拉取。
 `apply_sources.py` 调用 LocalAI 自带的 `/api/library/sources` 接口：禁用官方默认源，添加带 mirrors 的
-`localai-cn-* 源。
+`localai-cn-*` 源。
 
 ```bash
 python scripts/apply_sources.py --url http://localhost:6547
+# 应用后需要重启 LocalAI，模型/后端画廊列表在启动时读取
+docker compose restart localai     # 或 docker restart <容器名>
 ```
 
 默认会在 local-owner（无鉴权）模式下直接生效；若启用了 API Key，加 `--api-key` 或设置 `LOCALAI_API_KEY`。
 其它参数：
 
-- `--library`：同时添加 library 格式的模型/后端源（master 构建默认读 library 时用）。
+- `--format auto|gallery|library`：模型索引用哪种格式，默认 `auto`。LocalAI v5.2 Docker 镜像默认读
+  library（`official-models` 开），此时自动选 library；如果当前启用的官方源是 gallery（`localai` 开），
+  自动选 gallery。`--library` 是 `--format library` 的别名。
 - `--keep-official`：保留官方 add-on 源，不添加镜像的 add-on 源。
 - `--dry-run`：只打印将要做的事。
 
@@ -90,22 +98,27 @@ python scripts/apply_sources.py --url http://localhost:6547
 
 | 源 ID | 类型 | 内容 |
 | --- | --- | --- |
-| `localai-cn-models` | model（gallery） | `dist/gallery/models/index.yaml` |
+| `localai-cn-models` | model（gallery） | `dist/gallery/models/index.yaml`（gallery 模式） |
+| `localai-cn-models-library` | model（library） | `dist/library/models/index.yaml`（library 模式） |
 | `localai-cn-backends` | backend（gallery） | `dist/gallery/backends/index.yaml` |
 | `localai-cn-addons` | addon | `dist/addons/index.yaml` |
-| `localai-cn-models-library`（`--library`） | model（library） | `dist/library/models/index.yaml` |
-| `localai-cn-backends-library`（`--library`） | backend（library） | `dist/library/backends/index.yaml` |
 
-验证：
+说明：用户自加的 backend 源只有在 **gallery 格式**下才会被 LocalAI 后端画廊读取（library 格式的
+backend 源只被 add-on catalog 使用），所以两种模式下后端源都用 gallery 格式；`dist/library/backends/index.yaml`
+仍会生成，供默认后端库 / 需要 library 索引的场景使用。
+
+验证（重启后）：
 
 ```bash
 curl http://localhost:6547/models/galleries
 curl http://localhost:6547/models/available | head -c 500
 curl http://localhost:6547/backends/galleries
+curl http://localhost:6547/backends/available | head -c 500
 curl http://localhost:6547/api/library/sources
 ```
 
-首次列表需要经代理拉取约 4MB 索引，稍等几秒。
+首次列表需要经代理拉取约 4MB 索引，稍等几秒。`/backends` 返回的是**已安装**的后端列表，
+画廊里可选后端看 `/backends/available`。
 
 ### 方式 B：Docker Compose 环境变量（只切模型/后端画廊）
 
@@ -125,7 +138,8 @@ docker compose -f docker-compose.yaml -f docker-compose.override.yaml up -d
 ```
 
 `LOCALAI_GALLERIES` / `LOCALAI_BACKEND_GALLERIES` 支持 mirrors 回退，会替换默认画廊列表；
-但**不处理 add-on 源**，add-on 仍需用方式 A 或手动关闭官方源。
+但**不处理 add-on 源**，add-on 仍需用方式 A 或手动关闭官方源。用环境变量方式不需要重启以外的额外操作，
+重启后生效即可；如果用方式 A，两者不要混用（方式 A 会把源写入 `sources.json`）。
 
 ### 方式 C：手动 `local-ai library` 命令
 
@@ -193,7 +207,7 @@ python -m unittest discover -s tests -v
 | 文件 | 用途 |
 | --- | --- |
 | `gallery/models/index.yaml`、`gallery/backends/index.yaml` | LocalAI v5.2 默认 gallery 格式 |
-| `library/models/index.yaml`、`library/backends/index.yaml` | LocalAI master / library 格式 |
+| `library/models/index.yaml`、`library/backends/index.yaml` | LocalAI master / library 格式（模型库与后端库源） |
 | `addons/index.yaml` | 镜像后的插件注册表 |
 | `localai-cn-sources.json` | 全部源定义、镜像、上游信息与统计（`apply_sources.py` 读取） |
 | `localai-cn.env`、`docker-compose.override.yaml` | 环境变量 / compose override |

@@ -10,12 +10,14 @@ Usage:
     python scripts/apply_sources.py                      # http://localhost:6547
     python scripts/apply_sources.py --url http://localhost:8080
     python scripts/apply_sources.py --dry-run
-    python scripts/apply_sources.py --library            # master builds: add library-format sources too
+    python scripts/apply_sources.py --format library     # force library-format sources (master builds)
     python scripts/apply_sources.py --keep-official      # leave the official add-on source enabled
 
 Notes:
   * Works without authentication in the default local-owner mode. If an API
     key is configured, pass --api-key or set LOCALAI_API_KEY.
+  * LocalAI captures the model/backend gallery list at startup, so restart
+    LocalAI after applying (the add-on catalog refreshes live).
   * LocalAI's API refuses a signature policy on an https:// add-on source, so
     the mirrored add-on source is added without requireSignature. The packages
     are still pinned by the digest in the index. See README for details.
@@ -89,12 +91,12 @@ def load_metadata(path: Path) -> dict[str, Any]:
         return json.load(fh)
 
 
-def choose_sources(meta: dict[str, Any], include_library: bool, keep_official: bool) -> list[dict[str, Any]]:
+def choose_sources(meta: dict[str, Any], fmt: str, keep_official: bool) -> list[dict[str, Any]]:
     sources = meta.get("sources") or {}
-    keys = ["models", "backends"]
-    if include_library:
-        keys += ["modelsLibrary", "backendsLibrary"]
-    keys.append("addons")
+    # LocalAI only exposes a user-added backend source to the backend gallery
+    # when it is in gallery format; library-format backends are read by the
+    # add-on catalog instead. So the backend source is always gallery format.
+    keys = ["modelsLibrary" if fmt == "library" else "models", "backends", "addons"]
     out: list[dict[str, Any]] = []
     for key in keys:
         src = sources.get(key)
@@ -105,6 +107,22 @@ def choose_sources(meta: dict[str, Any], include_library: bool, keep_official: b
             continue
         out.append(src)
     return out
+
+
+def detect_format(existing: dict[str, Any], requested: str) -> str:
+    """auto: a build that defaults to the model library has official-models on.
+
+    A previous run of this script leaves all shipped defaults off, so also
+    remember which localai-cn model source is enabled.
+    """
+    if requested in ("gallery", "library"):
+        return requested
+    lib_default = bool(
+        (existing.get("official-models") or {}).get("enabled")
+        or (existing.get("official-backends") or {}).get("enabled")
+        or (existing.get("localai-cn-models-library") or {}).get("enabled")
+    )
+    return "library" if lib_default else "gallery"
 
 
 def desired_payload(src: dict[str, Any]) -> dict[str, Any]:
@@ -138,7 +156,19 @@ def main(argv: list[str] | None = None) -> int:
         default=os.environ.get("LOCALAI_API_KEY", ""),
         help="LocalAI API key, if authentication is enabled",
     )
-    parser.add_argument("--library", action="store_true", help="also add library-format model/backend sources")
+    parser.add_argument(
+        "--format",
+        choices=["auto", "gallery", "library"],
+        default="auto",
+        help="model/backend index format: auto detects the build default (default: auto)",
+    )
+    parser.add_argument(
+        "--library",
+        action="store_const",
+        const="library",
+        dest="format",
+        help="alias for --format library (use library-format sources instead of gallery)",
+    )
     parser.add_argument(
         "--keep-official",
         action="store_true",
@@ -150,12 +180,6 @@ def main(argv: list[str] | None = None) -> int:
 
     meta = load_metadata(Path(args.metadata))
     client = Client(args.url, args.api_key, timeout=args.timeout)
-    desired = choose_sources(meta, args.library, args.keep_official)
-    disable_ids = [
-        sid
-        for sid in meta.get("defaultSourceIdsToDisable") or []
-        if not (args.keep_official and sid == "official")
-    ]
 
     try:
         _, listing = client.call("GET", "/api/library/sources")
@@ -163,6 +187,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     existing = {s["id"]: s for s in (listing or {}).get("sources", [])}
+
+    fmt = detect_format(existing, args.format)
+    desired = choose_sources(meta, fmt, args.keep_official)
+    disable_ids = [
+        sid
+        for sid in meta.get("defaultSourceIdsToDisable") or []
+        if not (args.keep_official and sid == "official")
+    ]
+    # When switching model formats, turn off the other format's model source
+    # (and the library backend source an older run may have added) so the
+    # gallery does not list every model twice or leave an empty backend list.
+    other_ids = (
+        ["localai-cn-models", "localai-cn-backends-library"]
+        if fmt == "library"
+        else ["localai-cn-models-library", "localai-cn-backends-library"]
+    )
+    disable_ids.extend(other_ids)
+    print(f"format: {fmt} (auto-detected from LocalAI's current default sources)" if args.format == "auto" else f"format: {fmt}")
 
     actions: list[tuple[str, str]] = []
 
@@ -177,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[dry-run] {action}: {desc}")
         return 0
 
-    # 1. Disable shipped defaults.
+    # 1. Disable shipped defaults (and the other format's localai-cn sources).
     for sid in disable_ids:
         src = existing.get(sid)
         if not src:
@@ -185,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
         if src.get("enabled"):
             try:
                 client.call("POST", f"/api/library/sources/{sid}/disable")
-                print(f"disabled default source: {sid}")
+                print(f"disabled source: {sid}")
             except APIError as exc:
                 print(f"warn: could not disable {sid}: {exc}", file=sys.stderr)
 
@@ -234,8 +276,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"warn: could not list sources afterwards: {exc}", file=sys.stderr)
 
     print(
-        "\nDone. Open the LocalAI UI (or GET /models/available and /backends) to verify. "
-        "The first listing may take a moment while the gallery index is fetched."
+        "\nDone. Restart LocalAI so the model/backend gallery list picks up the new sources "
+        "(e.g. `docker compose restart localai` or `docker restart <container>`); "
+        "the add-on catalog refreshes live. After the restart check GET /models/galleries, "
+        "/models/available and /backends/available."
     )
     return 0
 
