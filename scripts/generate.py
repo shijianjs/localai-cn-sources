@@ -132,7 +132,7 @@ DEFAULT_CONFIG_DATA: dict[str, Any] = {
             "quay.io": "quay.m.daocloud.io",
             "docker.io": "docker.m.daocloud.io",
         },
-        "allowlist_url": "https://cdn.jsdelivr.net/gh/DaoCloud/public-image-mirror@main/allows.txt",
+        "allowlist_url": "https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt",
     },
     "publish": {"repo": "shijianjs/localai-cn-sources", "branch": "main"},
     "cache": {
@@ -226,11 +226,13 @@ def raw_github_to_jsdelivr(url: str) -> str | None:
 def upstream_candidates(url: str, proxies: list[str]) -> list[str]:
     """Candidate download URLs for an upstream file, best first."""
     if url.startswith("https://raw.githubusercontent.com/"):
-        out = []
+        # Proxies first: jsDelivr's branch cache can lag behind the commit we
+        # just pushed (e.g. an allowlist merge), while the proxies read the
+        # current file. jsDelivr stays as a fallback.
+        out = [f"{p}{url}" for p in proxies]
         jsd = raw_github_to_jsdelivr(url)
         if jsd:
             out.append(jsd)
-        out.extend(f"{p}{url}" for p in proxies)
         out.append(url)
         return out
     if url.startswith("https://github.com/"):
@@ -1234,11 +1236,11 @@ def write_outputs(
     }
     (dist / "docker-compose.override.yaml").write_text(
         "# Merge with: docker compose -f docker-compose.yaml -f docker-compose.override.yaml up -d\n"
-        "# LocalAI's own image (localai/localai) is on DaoCloud's allowlist: with Docker\n"
-        "# Desktop registry-mirrors set to https://docker.m.daocloud.io it is pulled via\n"
-        "# DaoCloud automatically (or use docker.m.daocloud.io/localai/localai:<tag>).\n"
-        "# Backend/add-on images are not on DaoCloud's allowlist yet; the generated\n"
-        "# indexes keep their original registries so installs do not get HTTP 403.\n"
+        "# LocalAI's own image (localai/localai) and the backend/add-on images are\n"
+        "# on DaoCloud's allowlist; with Docker Desktop registry-mirrors set to\n"
+        "# https://docker.m.daocloud.io pulls go through DaoCloud automatically.\n"
+        "# The generated backend/add-on indexes point at quay.m.daocloud.io /\n"
+        "# docker.m.daocloud.io as well (filtered by DaoCloud's allows.txt).\n"
         + dump_yaml(compose),
         encoding="utf-8",
         newline="\n",

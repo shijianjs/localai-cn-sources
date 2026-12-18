@@ -68,16 +68,19 @@ models:
 # matches the allowlist (exact, `*` = one segment, `**` = any). Images not on
 # the list keep their original registry so installs keep working.
 #
-# As of 2026-12-18 the allowlist covers docker.io/localai/localai (LocalAI
-# itself) but NOT quay.io/go-skynet/local-ai-backends,
-# quay.io/go-skynet/local-ai-addons or docker.io/localai/localai-backends.
-# Once those are added upstream, the next refresh rewrites them automatically.
+# As of 2026-12-18 the allowlist covers docker.io/localai/localai,
+# quay.io/go-skynet/local-ai-backends, quay.io/go-skynet/local-ai-addons and
+# docker.io/localai/localai-backends (the last three were added in
+# DaoCloud/public-image-mirror#46529), so backend/add-on images are rewritten
+# to DaoCloud too.
 # Set allowlist_url: "" to disable filtering (rewrite every mapped ref).
+# The raw URL is fetched through the configured GitHub proxies first (fresh
+# after a merge); jsDelivr is only a fallback because its branch cache lags.
 oci:
   registry_mirrors:
     quay.io: quay.m.daocloud.io
     docker.io: docker.m.daocloud.io
-  allowlist_url: https://cdn.jsdelivr.net/gh/DaoCloud/public-image-mirror@main/allows.txt
+  allowlist_url: https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt
 
 # Where the generated indexes are published. Used to build the URLs written
 # into dist/localai-cn-sources.json, dist/localai-cn.env and the compose file.

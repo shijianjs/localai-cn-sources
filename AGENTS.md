@@ -48,7 +48,9 @@ python scripts/probe_proxies.py
   （`quay.io → quay.m.daocloud.io`、`docker.io → docker.m.daocloud.io`），并用 `oci.allowlist_url`
   拉取 DaoCloud `allows.txt`（精确 / `*` 单段 / `**` 任意段）。只有白名单命中的镜像才替换 registry host，
   未命中保持原地址（避免 403 破坏安装）；白名单拉取失败时不做任何改写。保留 digest 与 policy 不变。
-  截至 2026-12-18 仅 `docker.io/localai/localai` 命中，后端/插件镜像未在白名单。
+  截至 2026-12-18 白名单已包含 `docker.io/localai/localai`、`quay.io/go-skynet/local-ai-backends|addons`、
+  `docker.io/localai/localai-backends`（DaoCloud#46529），后端/插件索引全部改写。
+  `allowlist_url` 用 raw URL（`upstream_candidates` 对 raw 先走 GitHub 代理，jsDelivr 只作回退，避免分支缓存滞后）。
 - **`cache/modelscope-matches.json` 是决策缓存**：未命中的 key 默认 30 天后再查
   （`modelscope.recheck_after_days`）；`--refresh-cache` 强制全部重查。
 - `cache/modelscope-repos.json` 是本机文件列表缓存，已 gitignore，不要提交。

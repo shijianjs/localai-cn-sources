@@ -14,8 +14,9 @@
 当前一次生成（2026-12-18，LocalAI v5.2.0）：模型索引 2158 条 / 4761 个文件，其中 **2901 个文件**
 改写到 ModelScope（sha256 校验一致），**1723 个**回退 `hf-mirror`，**137 个** GitHub 资源下载走代理；
 2136 处模型基础配置里 2134 处内联（1409 个占位直接删 `url`，725 个内联 `config_file`），2 处回退代理 URL。
-OCI 镜像已接入 DaoCloud 白名单过滤（`allows.txt` 1422 条规则）：LocalAI 主镜像命中，后端/插件镜像未命中，
-因此 `dist/` 中后端/插件镜像仍保持 `quay.io` / Docker Hub 原地址。
+OCI 镜像已接入 DaoCloud 白名单过滤（`allows.txt` 1425 条规则，后端/插件镜像已通过
+[DaoCloud#46529](https://github.com/DaoCloud/public-image-mirror/pull/46529) 加入白名单）：
+后端索引 1787 处引用、后端库 2071 处、插件 128 处全部改写为 `quay.m.daocloud.io` / `docker.m.daocloud.io`。
 
 ## 覆盖了哪些扩展点（以及容易漏掉的）
 
@@ -32,7 +33,7 @@ LocalAI 的资源来源不止「模型库」一个，下面这些都会影响国
 | **模型文件** | `huggingface.co/...`、`huggingface://...` | 优先 **ModelScope**（仅当 sha256 完全一致，且固定到具体 commit）；找不到则换 `hf-mirror.com` |
 | **GitHub 资源下载** | `github.com/.../releases/download/...`、`raw.githubusercontent.com/...` | 加可配置的 GitHub 代理前缀（默认 `https://fastgit.cc/`，可换成 `https://gh-proxy.com/` 等） |
 | LocalAI 自身识别 HuggingFace 镜像 | `HF_ENDPOINT` / `HF_MIRROR` | 生成配置里同时设置 `HF_ENDPOINT=https://hf-mirror.com` |
-| 后端 / 插件 OCI 镜像 | `quay.io/go-skynet/local-ai-backends:*`、`quay.io/go-skynet/local-ai-addons:*` | 默认映射到 **DaoCloud**（`quay.m.daocloud.io` / `docker.m.daocloud.io`）并按 DaoCloud `allows.txt` 白名单过滤；后端/插件镜像目前不在白名单，实际保持原地址（见「局限」） |
+| 后端 / 插件 OCI 镜像 | `quay.io/go-skynet/local-ai-backends:*`、`quay.io/go-skynet/local-ai-addons:*` | 映射到 **DaoCloud**（`quay.m.daocloud.io` / `docker.m.daocloud.io`），按 `allows.txt` 白名单过滤；后端/插件镜像已加入白名单，当前全部改写 |
 | LocalAI 自身 Docker 镜像 | `localai/localai:latest-*` | 已在 DaoCloud 白名单，Docker Desktop 配 `https://docker.m.daocloud.io` 或直接用 `docker.m.daocloud.io/localai/localai:<tag>` |
 
 ## 转换流程
@@ -177,7 +178,7 @@ docker exec localai-localai-1 /local-ai library add \
 | `modelscope.recheck_after_days` | 未命中缓存的复查周期（默认 30 天）。 |
 | `models.inline_configs` | 是否内联模型基础配置（默认 true；false 时改成代理 URL）。 |
 | `oci.registry_mirrors` | OCI registry host 映射，默认 `quay.io: quay.m.daocloud.io`、`docker.io: docker.m.daocloud.io`（DaoCloud public-image-mirror）。 |
-| `oci.allowlist_url` | 镜像白名单文件，默认 DaoCloud `allows.txt`（jsDelivr）；仅白名单命中的镜像会改写，置空则不做过滤。 |
+| `oci.allowlist_url` | 镜像白名单文件，默认 DaoCloud `allows.txt` 的 raw URL（经 GitHub 代理优先拉取，jsDelivr 仅作回退，避免分支缓存滞后）；仅白名单命中的镜像会改写，置空则不做过滤。 |
 | `publish.repo` / `publish.branch` | 生成 URL 使用的仓库与分支，默认 `shijianjs/localai-cn-sources@main`。 |
 
 代理节点发现与测速：
@@ -223,28 +224,23 @@ python -m unittest discover -s tests -v
 
 ## 局限与注意事项
 
-- **后端 / 插件 OCI 镜像没有国内镜像**：`quay.io/go-skynet/local-ai-backends:*` 和
-  `quay.io/go-skynet/local-ai-addons:*` 是容器镜像，不是模型文件。国内速度大约 30KB/s–1MB/s，不稳定但通常能连。
-  已默认接入 [DaoCloud public-image-mirror](https://github.com/DaoCloud/public-image-mirror)（前缀替换
-  `quay.m.daocloud.io` / `docker.m.daocloud.io`），但 DaoCloud 有白名单限制：**实测（2026-12-18）**
-  - ✅ `docker.io/localai/localai`（LocalAI 自身镜像）在白名单，`docker.m.daocloud.io/localai/localai:latest-gpu-nvidia-cuda-12` 返回 200；
-    本机 Docker Desktop 已配置 `registry-mirrors: ["https://docker.m.daocloud.io/"]` 时会自动走 DaoCloud；
-  - ❌ `quay.io/go-skynet/local-ai-backends`、`quay.io/go-skynet/local-ai-addons`、`docker.io/localai/localai-backends`
-    不在白名单，请求返回 `403 DENIED (this image is not in the allowlist)`；通用前缀 `m.daocloud.io/quay.io/...` 也一样被拒。
-  因此生成器会按 `allows.txt` 过滤：当前后端/插件条目全部保持 `quay.io` / Docker Hub 原地址（`report.json` 里
-  `oci_not_allowlisted` 记录了数量，`oci_rewritten` 为 0）。想用上 DaoCloud 需要先给上游白名单提 PR，在
-  `DaoCloud/public-image-mirror` 的 `allows.txt` 里加：
-
-  ```
-  quay.io/go-skynet/local-ai-backends
-  quay.io/go-skynet/local-ai-addons
-  docker.io/localai/localai-backends
-  ```
-
-  合并后无需改本仓库，次日刷新会自动把命中的镜像改写为 DaoCloud 地址（`oci_rewritten` 变为非 0）。
-  临时替代方案：提前 `docker pull` / 用已安装的后端；或设置 `oci.registry_mirrors` 指向其他 pull-through 镜像
-  （保持 digest 不变）。
-- **LocalAI 自身镜像**（`localai/localai:latest-gpu-*`）同样需要给 Docker 配 registry mirror 或代理。
+- **后端 / 插件 OCI 镜像走 DaoCloud 镜像**：`quay.io/go-skynet/local-ai-backends:*` 和
+  `quay.io/go-skynet/local-ai-addons:*` 是容器镜像，不是模型文件。生成的后端/插件索引已改写为
+  [DaoCloud public-image-mirror](https://github.com/DaoCloud/public-image-mirror)：
+  - `quay.io/...` → `quay.m.daocloud.io/...`
+  - `localai/localai-backends:...`（Docker Hub）→ `docker.m.daocloud.io/localai/localai-backends:...`
+  - `quay.io/go-skynet/local-ai-addons:...` → `quay.m.daocloud.io/go-skynet/local-ai-addons:...`
+  白名单限制：DaoCloud 只服务 `allows.txt` 中的镜像，未命中会返回 `403 DENIED`。生成器每次都会拉取
+  `allows.txt` 做过滤（精确 / `*` 单段 / `**` 任意段），未命中或拉取失败时保持原地址（fail-safe）。
+  `docker.io/localai/localai`（LocalAI 主镜像）与后端/插件镜像均已加入白名单（后者见
+  [DaoCloud#46529](https://github.com/DaoCloud/public-image-mirror/pull/46529)，2026-12-18 合并）；
+  实测 `quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-llama-cpp`、
+  `quay.m.daocloud.io/go-skynet/local-ai-addons:calendar-5.2.0`、`docker.m.daocloud.io/localai/localai-backends:latest-cpu-llama-cpp`
+  均返回 200。注意 DaoCloud 是懒加载缓存：hash 与源站一致，但首次拉冷门 tag 会回源 quay.io / Docker Hub，
+  高峰期（北京时间 09–11、14–17 点）较拥挤；本机 Docker Desktop 已配置
+  `registry-mirrors: ["https://docker.m.daocloud.io/"]`，主镜像会自动走 DaoCloud。
+- **LocalAI 自身镜像**（`localai/localai:latest-gpu-*`）：已在 DaoCloud 白名单，可用
+  `docker.m.daocloud.io/localai/localai:<tag>` 或让 Docker Desktop 的 `docker.m.daocloud.io` mirror 生效。
 - **add-on 签名策略**：LocalAI 的 `/api/library/sources` 与 `library add` 只允许对 `oci://` 源设置
   `requireSignature`；镜像的 add-on 索引是 https 源，所以通过脚本添加时**不做 sigstore 签名校验**
   （包仍按索引里的 digest 固定）。若必须校验签名：保留官方 `official` 源，或手动编辑

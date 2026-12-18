@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T09:53:27Z",
+  "generatedAt": "2026-12-18T10:27:21Z",
   "stats": {
     "models_gallery": {
       "entries": 2158,
@@ -23,24 +23,24 @@
     },
     "backends_gallery": {
       "entries": 1042,
-      "oci_rewritten": 0,
-      "oci_not_allowlisted": 1787
+      "oci_rewritten": 1787,
+      "oci_not_allowlisted": 0
     },
     "backends_library": {
       "entries": 1184,
-      "oci_rewritten": 0,
-      "oci_not_allowlisted": 2071
+      "oci_rewritten": 2071,
+      "oci_not_allowlisted": 0
     },
     "addons": {
       "entries": 128,
-      "oci_rewritten": 0,
-      "oci_not_allowlisted": 128
+      "oci_rewritten": 128,
+      "oci_not_allowlisted": 0
     },
     "fetchErrors": {},
     "ociAllowlist": {
-      "url": "https://cdn.jsdelivr.net/gh/DaoCloud/public-image-mirror@main/allows.txt",
+      "url": "https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt",
       "enabled": true,
-      "patterns": 1422
+      "patterns": 1425
     },
     "modelscopeRequests": 0,
     "modelscopeMatches": 2347,
