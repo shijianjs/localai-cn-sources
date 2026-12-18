@@ -1,4 +1,9 @@
 # Merge with: docker compose -f docker-compose.yaml -f docker-compose.override.yaml up -d
+# LocalAI's own image (localai/localai) is on DaoCloud's allowlist: with Docker
+# Desktop registry-mirrors set to https://docker.m.daocloud.io it is pulled via
+# DaoCloud automatically (or use docker.m.daocloud.io/localai/localai:<tag>).
+# Backend/add-on images are not on DaoCloud's allowlist yet; the generated
+# indexes keep their original registries so installs do not get HTTP 403.
 services:
   localai:
     environment:

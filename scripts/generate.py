@@ -127,7 +127,13 @@ DEFAULT_CONFIG_DATA: dict[str, Any] = {
         "recheck_after_days": 30,
     },
     "models": {"inline_configs": True},
-    "oci": {"registry_mirrors": {}},
+    "oci": {
+        "registry_mirrors": {
+            "quay.io": "quay.m.daocloud.io",
+            "docker.io": "docker.m.daocloud.io",
+        },
+        "allowlist_url": "https://cdn.jsdelivr.net/gh/DaoCloud/public-image-mirror@main/allows.txt",
+    },
     "publish": {"repo": "shijianjs/localai-cn-sources", "branch": "main"},
     "cache": {
         "dir": "cache",
@@ -335,7 +341,76 @@ def split_image_ref(ref: str) -> tuple[str, str]:
     return "docker.io", ref
 
 
-def rewrite_image_ref(ref: str, registry_mirrors: dict[str, str]) -> tuple[str, bool]:
+def image_repo_for_allowlist(ref: str) -> str:
+    """Normalize an image ref to host/repo (no tag, no digest) for allowlists."""
+    bare = ref.split("://", 1)[1] if "://" in ref else ref
+    if "@" in bare:
+        bare = bare.split("@", 1)[0]
+    host, rest = split_image_ref(bare)
+    last_slash = rest.rfind("/")
+    tail = rest[last_slash + 1:]
+    if ":" in tail:
+        rest = rest[: last_slash + 1] + tail.split(":", 1)[0]
+    return f"{host}/{rest}"
+
+
+class Allowlist:
+    """DaoCloud-style allowlist: exact entries, `*` (one segment), `**` (any)."""
+
+    def __init__(self, entries: list[str]):
+        self.exact: set[str] = set()
+        self.patterns: list[re.Pattern[str]] = []
+        for raw in entries:
+            entry = raw.strip()
+            if not entry or entry.startswith("#"):
+                continue
+            if "*" not in entry:
+                self.exact.add(entry)
+                continue
+            parts: list[str] = []
+            i = 0
+            while i < len(entry):
+                if entry.startswith("**", i):
+                    parts.append(".*")
+                    i += 2
+                elif entry[i] == "*":
+                    parts.append("[^/]*")
+                    i += 1
+                else:
+                    parts.append(re.escape(entry[i]))
+                    i += 1
+            self.patterns.append(re.compile("^" + "".join(parts) + "$"))
+
+    @property
+    def size(self) -> int:
+        return len(self.exact) + len(self.patterns)
+
+    def allows(self, repo: str) -> bool:
+        if repo in self.exact:
+            return True
+        return any(pattern.match(repo) for pattern in self.patterns)
+
+
+def load_oci_allowlist(url: str, proxies: list[str], log: Any) -> Allowlist | None:
+    """Load a mirror allowlist; on failure return an empty allowlist (no rewrites)."""
+    if not url:
+        return None
+    try:
+        data, source = fetch_upstream(url, proxies, timeout=30)
+        lines = data.decode("utf-8", errors="replace").splitlines()
+        allowlist = Allowlist(lines)
+        log(f"OCI mirror allowlist: {allowlist.size} pattern(s) via {source}")
+        return allowlist
+    except Exception as exc:
+        log(f"  warn: could not fetch OCI mirror allowlist ({url}): {exc}; OCI refs stay unchanged")
+        return Allowlist([])
+
+
+def rewrite_image_ref(
+    ref: str,
+    registry_mirrors: dict[str, str],
+    allowlist: Allowlist | None = None,
+) -> tuple[str, bool]:
     if not registry_mirrors or not ref:
         return ref, False
     scheme = ""
@@ -343,15 +418,14 @@ def rewrite_image_ref(ref: str, registry_mirrors: dict[str, str]) -> tuple[str, 
     if "://" in ref:
         scheme, bare = ref.split("://", 1)
         scheme += "://"
-    if "@" in bare:
-        # Do not touch digest-only refs if there is no repository part to map.
-        pass
     host, rest = split_image_ref(bare)
     replacement = registry_mirrors.get(host)
     if not replacement:
         return ref, False
     replacement = replacement.rstrip("/")
     if host == "docker.io" and "/" not in bare:
+        return ref, False
+    if allowlist is not None and not allowlist.allows(image_repo_for_allowlist(ref)):
         return ref, False
     return f"{scheme}{replacement}/{rest}", True
 
@@ -892,13 +966,32 @@ def transform_models_index(
     return out, stats
 
 
+def _rewrite_oci_ref(
+    ref: str,
+    registry_mirrors: dict[str, str],
+    allowlist: Allowlist | None,
+    stats: dict[str, int],
+) -> str:
+    new, changed = rewrite_image_ref(ref, registry_mirrors, allowlist)
+    if changed:
+        stats["oci_rewritten"] += 1
+        return new
+    if allowlist is not None and registry_mirrors:
+        bare = ref.split("://", 1)[1] if "://" in ref else ref
+        host, _rest = split_image_ref(bare)
+        if host in registry_mirrors:
+            stats["oci_not_allowlisted"] += 1
+    return ref
+
+
 def transform_backend_index(
     entries: list[dict[str, Any]],
     *,
     library: bool,
     registry_mirrors: dict[str, str],
+    allowlist: Allowlist | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    stats = {"entries": 0, "oci_rewritten": 0}
+    stats = {"entries": 0, "oci_rewritten": 0, "oci_not_allowlisted": 0}
     out = copy.deepcopy(entries)
     for entry in out:
         if not isinstance(entry, dict):
@@ -909,41 +1002,27 @@ def transform_backend_index(
         if library:
             artifact = entry.get("artifact")
             if isinstance(artifact, str) and artifact:
-                new, changed = rewrite_image_ref(artifact, registry_mirrors)
-                if changed:
-                    entry["artifact"] = new
-                    stats["oci_rewritten"] += 1
+                entry["artifact"] = _rewrite_oci_ref(artifact, registry_mirrors, allowlist, stats)
             mirrors = entry.get("mirrors")
             if isinstance(mirrors, list):
-                new_mirrors = []
-                for mirror in mirrors:
-                    if isinstance(mirror, str) and mirror:
-                        new, changed = rewrite_image_ref(mirror, registry_mirrors)
-                        if changed:
-                            stats["oci_rewritten"] += 1
-                        new_mirrors.append(new)
-                    else:
-                        new_mirrors.append(mirror)
-                entry["mirrors"] = new_mirrors
+                entry["mirrors"] = [
+                    _rewrite_oci_ref(mirror, registry_mirrors, allowlist, stats)
+                    if isinstance(mirror, str) and mirror
+                    else mirror
+                    for mirror in mirrors
+                ]
         else:
             uri = entry.get("uri")
             if isinstance(uri, str) and uri:
-                new, changed = rewrite_image_ref(uri, registry_mirrors)
-                if changed:
-                    entry["uri"] = new
-                    stats["oci_rewritten"] += 1
+                entry["uri"] = _rewrite_oci_ref(uri, registry_mirrors, allowlist, stats)
             mirrors = entry.get("mirrors")
             if isinstance(mirrors, list):
-                new_mirrors = []
-                for mirror in mirrors:
-                    if isinstance(mirror, str) and mirror:
-                        new, changed = rewrite_image_ref(mirror, registry_mirrors)
-                        if changed:
-                            stats["oci_rewritten"] += 1
-                        new_mirrors.append(new)
-                    else:
-                        new_mirrors.append(mirror)
-                entry["mirrors"] = new_mirrors
+                entry["mirrors"] = [
+                    _rewrite_oci_ref(mirror, registry_mirrors, allowlist, stats)
+                    if isinstance(mirror, str) and mirror
+                    else mirror
+                    for mirror in mirrors
+                ]
     return out, stats
 
 
@@ -951,8 +1030,9 @@ def transform_addons_index(
     entries: list[dict[str, Any]],
     *,
     registry_mirrors: dict[str, str],
+    allowlist: Allowlist | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    stats = {"entries": 0, "oci_rewritten": 0}
+    stats = {"entries": 0, "oci_rewritten": 0, "oci_not_allowlisted": 0}
     out = copy.deepcopy(entries)
     for entry in out:
         if not isinstance(entry, dict):
@@ -960,10 +1040,7 @@ def transform_addons_index(
         stats["entries"] += 1
         artifact = entry.get("artifact")
         if isinstance(artifact, str) and artifact:
-            new, changed = rewrite_image_ref(artifact, registry_mirrors)
-            if changed:
-                entry["artifact"] = new
-                stats["oci_rewritten"] += 1
+            entry["artifact"] = _rewrite_oci_ref(artifact, registry_mirrors, allowlist, stats)
     return out, stats
 
 
@@ -1064,6 +1141,8 @@ def write_outputs(
         "upstream": cfg["upstream"],
         "hfMirror": cfg["hf"]["mirror"],
         "githubProxies": get_proxies(cfg),
+        "ociRegistryMirrors": cfg["oci"].get("registry_mirrors") or {},
+        "ociAllowlistUrl": cfg["oci"].get("allowlist_url") or "",
         "sources": {
             "models": {
                 "kind": "model",
@@ -1155,6 +1234,11 @@ def write_outputs(
     }
     (dist / "docker-compose.override.yaml").write_text(
         "# Merge with: docker compose -f docker-compose.yaml -f docker-compose.override.yaml up -d\n"
+        "# LocalAI's own image (localai/localai) is on DaoCloud's allowlist: with Docker\n"
+        "# Desktop registry-mirrors set to https://docker.m.daocloud.io it is pulled via\n"
+        "# DaoCloud automatically (or use docker.m.daocloud.io/localai/localai:<tag>).\n"
+        "# Backend/add-on images are not on DaoCloud's allowlist yet; the generated\n"
+        "# indexes keep their original registries so installs do not get HTTP 403.\n"
         + dump_yaml(compose),
         encoding="utf-8",
         newline="\n",
@@ -1312,6 +1396,7 @@ def main(argv: list[str] | None = None) -> int:
     proxies = get_proxies(cfg)
     hf_mirror = cfg["hf"]["mirror"]
     registry_mirrors = cfg["oci"].get("registry_mirrors") or {}
+    allowlist_url = cfg["oci"].get("allowlist_url") or ""
     inline_configs = bool(cfg["models"].get("inline_configs", True))
     upstream = cfg["upstream"]
     generated_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1387,6 +1472,7 @@ def main(argv: list[str] | None = None) -> int:
         log("ModelScope disabled; all HuggingFace files go to hf-mirror")
 
     # 4. Transform indexes.
+    oci_allowlist = load_oci_allowlist(allowlist_url, proxies, log)
     outputs: dict[str, Any] = {}
     stats: dict[str, Any] = {}
     if "models_gallery" in parsed:
@@ -1411,15 +1497,23 @@ def main(argv: list[str] | None = None) -> int:
         )
     if "backends_gallery" in parsed:
         outputs["backends"], stats["backends_gallery"] = transform_backend_index(
-            parsed["backends_gallery"], library=False, registry_mirrors=registry_mirrors
+            parsed["backends_gallery"],
+            library=False,
+            registry_mirrors=registry_mirrors,
+            allowlist=oci_allowlist,
         )
     if "backends_library" in parsed:
         outputs["backendsLibrary"], stats["backends_library"] = transform_backend_index(
-            parsed["backends_library"], library=True, registry_mirrors=registry_mirrors
+            parsed["backends_library"],
+            library=True,
+            registry_mirrors=registry_mirrors,
+            allowlist=oci_allowlist,
         )
     if "addons_index" in parsed:
         outputs["addons"], stats["addons"] = transform_addons_index(
-            parsed["addons_index"], registry_mirrors=registry_mirrors
+            parsed["addons_index"],
+            registry_mirrors=registry_mirrors,
+            allowlist=oci_allowlist,
         )
 
     # Keep existing dist files for an upstream that failed to fetch.
@@ -1439,6 +1533,11 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
 
     stats["fetchErrors"] = fetch_errors
+    stats["ociAllowlist"] = {
+        "url": allowlist_url,
+        "enabled": oci_allowlist is not None,
+        "patterns": oci_allowlist.size if oci_allowlist is not None else 0,
+    }
     stats["modelscopeRequests"] = resolver.request_count
     stats["modelscopeMatches"] = len(modelscope_lookup)
     stats["modelscopeErrors"] = len(resolver.errors)

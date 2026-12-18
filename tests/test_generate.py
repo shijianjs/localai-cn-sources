@@ -54,6 +54,70 @@ class UrlHelpersTest(unittest.TestCase):
             g.rewrite_image_ref("ghcr.io/x/y:z", mirrors), ("ghcr.io/x/y:z", False)
         )
 
+    def test_allowlist_matching(self):
+        allow = g.Allowlist(
+            [
+                "# comment",
+                "docker.io/localai/localai",
+                "docker.io/*",
+                "quay.io/go-skynet/local-ai-backends",
+                "quay.io/someorg/**",
+            ]
+        )
+        self.assertTrue(allow.allows("docker.io/localai/localai"))
+        self.assertTrue(allow.allows("docker.io/busybox"))
+        # `*` does not cross a slash
+        self.assertFalse(allow.allows("docker.io/localai/localai-backends"))
+        self.assertTrue(allow.allows("quay.io/go-skynet/local-ai-backends"))
+        self.assertFalse(allow.allows("quay.io/go-skynet/local-ai-addons"))
+        self.assertTrue(allow.allows("quay.io/someorg/a/b/c"))
+
+    def test_image_repo_for_allowlist(self):
+        self.assertEqual(
+            g.image_repo_for_allowlist("quay.io/go-skynet/local-ai-backends:latest-cpu-x"),
+            "quay.io/go-skynet/local-ai-backends",
+        )
+        self.assertEqual(
+            g.image_repo_for_allowlist("oci://localai/localai-backends:tag"),
+            "docker.io/localai/localai-backends",
+        )
+        self.assertEqual(
+            g.image_repo_for_allowlist("docker.io/localai/localai@sha256:" + "0" * 64),
+            "docker.io/localai/localai",
+        )
+
+    def test_rewrite_respects_allowlist(self):
+        mirrors = {"quay.io": "quay.m.daocloud.io", "docker.io": "docker.m.daocloud.io"}
+        allow = g.Allowlist(["quay.io/go-skynet/local-ai-backends"])
+        ref = "quay.io/go-skynet/local-ai-backends:latest-cpu-x"
+        self.assertEqual(
+            g.rewrite_image_ref(ref, mirrors, allow),
+            ("quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-x", True),
+        )
+        denied = "localai/localai-backends:latest-cpu-x"
+        self.assertEqual(g.rewrite_image_ref(denied, mirrors, allow), (denied, False))
+        # An empty allowlist (e.g. fetch failure) rewrites nothing.
+        empty = g.Allowlist([])
+        self.assertEqual(g.rewrite_image_ref(ref, mirrors, empty), (ref, False))
+
+    def test_transform_backend_counts_not_allowlisted(self):
+        mirrors = {"quay.io": "quay.m.daocloud.io", "docker.io": "docker.m.daocloud.io"}
+        allow = g.Allowlist(["quay.io/go-skynet/local-ai-backends"])
+        gallery = [
+            {
+                "name": "cpu-x",
+                "uri": "quay.io/go-skynet/local-ai-backends:latest-cpu-x",
+                "mirrors": ["localai/localai-backends:latest-cpu-x"],
+            }
+        ]
+        out, stats = g.transform_backend_index(
+            gallery, library=False, registry_mirrors=mirrors, allowlist=allow
+        )
+        self.assertEqual(out[0]["uri"], "quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-x")
+        self.assertEqual(out[0]["mirrors"], ["localai/localai-backends:latest-cpu-x"])
+        self.assertEqual(stats["oci_rewritten"], 1)
+        self.assertEqual(stats["oci_not_allowlisted"], 1)
+
     def test_transform_file_uri(self):
         sha = "a" * 64
         stats = {

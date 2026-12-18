@@ -59,14 +59,25 @@ modelscope:
 models:
   inline_configs: true
 
-# Optional OCI registry mirrors for backend/add-on images. Registry host ->
-# replacement host. Example (verify it works and that signatures still verify
-# before relying on it):
-#   oci:
-#     registry_mirrors:
-#       quay.io: quay.m.daocloud.io
+# OCI registry mirrors for backend/add-on images (and LocalAI's own image).
+# Source registry host -> replacement host (prefix replacement).
+#
+# Default: DaoCloud public-image-mirror (https://github.com/DaoCloud/public-image-mirror).
+# DaoCloud only serves images on its allowlist, and answers HTTP 403 for others,
+# so allowlist_url is checked: an image is rewritten only when its source ref
+# matches the allowlist (exact, `*` = one segment, `**` = any). Images not on
+# the list keep their original registry so installs keep working.
+#
+# As of 2026-12-18 the allowlist covers docker.io/localai/localai (LocalAI
+# itself) but NOT quay.io/go-skynet/local-ai-backends,
+# quay.io/go-skynet/local-ai-addons or docker.io/localai/localai-backends.
+# Once those are added upstream, the next refresh rewrites them automatically.
+# Set allowlist_url: "" to disable filtering (rewrite every mapped ref).
 oci:
-  registry_mirrors: {}
+  registry_mirrors:
+    quay.io: quay.m.daocloud.io
+    docker.io: docker.m.daocloud.io
+  allowlist_url: https://cdn.jsdelivr.net/gh/DaoCloud/public-image-mirror@main/allows.txt
 
 # Where the generated indexes are published. Used to build the URLs written
 # into dist/localai-cn-sources.json, dist/localai-cn.env and the compose file.

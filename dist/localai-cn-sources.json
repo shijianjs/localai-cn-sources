@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T09:37:08Z",
+  "generatedAt": "2026-12-18T09:53:27Z",
   "localaiVersion": "v5.2.0",
   "upstream": {
     "models_gallery": "https://index.localai.io/models",
@@ -15,6 +15,11 @@
     "https://fastgit.cc/",
     "https://gh-proxy.com/"
   ],
+  "ociRegistryMirrors": {
+    "quay.io": "quay.m.daocloud.io",
+    "docker.io": "docker.m.daocloud.io"
+  },
+  "ociAllowlistUrl": "https://cdn.jsdelivr.net/gh/DaoCloud/public-image-mirror@main/allows.txt",
   "sources": {
     "models": {
       "kind": "model",
@@ -106,17 +111,25 @@
     },
     "backends_gallery": {
       "entries": 1042,
-      "oci_rewritten": 0
+      "oci_rewritten": 0,
+      "oci_not_allowlisted": 1787
     },
     "backends_library": {
       "entries": 1184,
-      "oci_rewritten": 0
+      "oci_rewritten": 0,
+      "oci_not_allowlisted": 2071
     },
     "addons": {
       "entries": 128,
-      "oci_rewritten": 0
+      "oci_rewritten": 0,
+      "oci_not_allowlisted": 128
     },
     "fetchErrors": {},
+    "ociAllowlist": {
+      "url": "https://cdn.jsdelivr.net/gh/DaoCloud/public-image-mirror@main/allows.txt",
+      "enabled": true,
+      "patterns": 1422
+    },
     "modelscopeRequests": 0,
     "modelscopeMatches": 2347,
     "modelscopeErrors": 0
