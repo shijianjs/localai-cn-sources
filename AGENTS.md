@@ -55,6 +55,9 @@ curl 'http://localhost:6547/api/plugins/catalog?limit=20'
   （`quay.io → quay.m.daocloud.io`、`docker.io → docker.m.daocloud.io`），并用 `oci.allowlist_url`
   拉取 DaoCloud `allows.txt`（精确 / `*` 单段 / `**` 任意段）。只有白名单命中的镜像才替换 registry host，
   未命中保持原地址（避免 403 破坏安装）；白名单拉取失败时不做任何改写。保留 digest 与 policy 不变。
+  **无 scheme 的镜像引用改写后必须加 `oci://`**：LocalAI 的 `LooksLikeOCI()` 只认硬编码的
+  `quay.io` / `ghcr.io` / `docker.io` 裸 host，裸写 `quay.m.daocloud.io` 会走 `http.Get` 并报
+  `unsupported protocol scheme ""`；LocalAI 会先剥掉 `oci://` 再交给 registry 客户端。
   截至 2026-12-18 白名单已包含 `docker.io/localai/localai`、`quay.io/go-skynet/local-ai-backends|addons`、
   `docker.io/localai/localai-backends`（DaoCloud#46529），后端/附加组件索引全部改写。
   `allowlist_url` 用 raw URL（`upstream_candidates` 对 raw 先走 GitHub 代理，jsDelivr 只作回退，避免分支缓存滞后）。

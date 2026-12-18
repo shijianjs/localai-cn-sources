@@ -431,6 +431,14 @@ def rewrite_image_ref(
         return ref, False
     if allowlist is not None and not allowlist.allows(image_repo_for_allowlist(ref)):
         return ref, False
+    # LocalAI's downloader recognizes only a hardcoded set of bare registry
+    # hosts (quay.io, ghcr.io, docker.io). A bare DaoCloud host would be sent
+    # to http.Get and fail with `unsupported protocol scheme ""`. Emit the
+    # explicit oci:// marker whenever we rewrite a scheme-less reference.
+    # LocalAI strips oci:// before handing the ref to the registry client, and
+    # add-ons/library backends already use this scheme.
+    if not scheme:
+        scheme = "oci://"
     return f"{scheme}{replacement}/{rest}", True
 
 

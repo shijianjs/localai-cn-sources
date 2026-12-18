@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T11:28:37Z",
+  "generatedAt": "2026-12-18T15:18:37Z",
   "stats": {
     "models_gallery": {
       "entries": 2158,
@@ -44,7 +44,7 @@
     "ociAllowlist": {
       "url": "https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt",
       "enabled": true,
-      "patterns": 1425
+      "patterns": 1426
     },
     "modelscopeRequests": 0,
     "modelscopeMatches": 2347,

@@ -258,9 +258,13 @@ python -m unittest discover -s tests -v
 - **后端 / 附加组件 OCI 镜像走 DaoCloud 镜像**：`quay.io/go-skynet/local-ai-backends:*` 和
   `quay.io/go-skynet/local-ai-addons:*` 是容器镜像，不是模型文件。生成的后端/附加组件索引已改写为
   [DaoCloud public-image-mirror](https://github.com/DaoCloud/public-image-mirror)：
-  - `quay.io/...` → `quay.m.daocloud.io/...`
-  - `localai/localai-backends:...`（Docker Hub）→ `docker.m.daocloud.io/localai/localai-backends:...`
-  - `quay.io/go-skynet/local-ai-addons:...` → `quay.m.daocloud.io/go-skynet/local-ai-addons:...`
+  - `quay.io/...` → `oci://quay.m.daocloud.io/...`
+  - `localai/localai-backends:...`（Docker Hub）→ `oci://docker.m.daocloud.io/localai/localai-backends:...`
+  - `quay.io/go-skynet/local-ai-addons:...` → `oci://quay.m.daocloud.io/go-skynet/local-ai-addons:...`
+  注意：后端 gallery 的原始 URI 是**无 scheme** 的 `quay.io/...`。LocalAI 的下载器只硬编码识别
+  `quay.io` / `ghcr.io` / `docker.io` 这几个裸 host；直接换成 `quay.m.daocloud.io` 会被当成普通 HTTP URL，
+  报 `unsupported protocol scheme ""` 并安装失败。所以生成器对无 scheme 的镜像引用统一加 `oci://` 前缀
+  （LocalAI 会剥掉该前缀再交给 registry 客户端）；add-on 与 library 后端的 `artifact` 原本就带 `oci://`。
   白名单限制：DaoCloud 只服务 `allows.txt` 中的镜像，未命中会返回 `403 DENIED`。生成器每次都会拉取
   `allows.txt` 做过滤（精确 / `*` 单段 / `**` 任意段），未命中或拉取失败时保持原地址（fail-safe）。
   `docker.io/localai/localai`（LocalAI 主镜像）与后端/附加组件镜像均已加入白名单（后者见

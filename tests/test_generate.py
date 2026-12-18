@@ -48,7 +48,13 @@ class UrlHelpersTest(unittest.TestCase):
         )
         self.assertEqual(
             g.rewrite_image_ref("localai/localai-backends:tag", mirrors),
-            ("docker.m.daocloud.io/localai/localai-backends:tag", True),
+            ("oci://docker.m.daocloud.io/localai/localai-backends:tag", True),
+        )
+        # A scheme-less backend URI must gain oci:// or LocalAI's downloader
+        # treats the mirror host as an HTTP URL and fails.
+        self.assertEqual(
+            g.rewrite_image_ref("quay.io/go-skynet/local-ai-backends:tag", mirrors),
+            ("oci://quay.m.daocloud.io/go-skynet/local-ai-backends:tag", True),
         )
         self.assertEqual(
             g.rewrite_image_ref("ghcr.io/x/y:z", mirrors), ("ghcr.io/x/y:z", False)
@@ -92,7 +98,7 @@ class UrlHelpersTest(unittest.TestCase):
         ref = "quay.io/go-skynet/local-ai-backends:latest-cpu-x"
         self.assertEqual(
             g.rewrite_image_ref(ref, mirrors, allow),
-            ("quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-x", True),
+            ("oci://quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-x", True),
         )
         denied = "localai/localai-backends:latest-cpu-x"
         self.assertEqual(g.rewrite_image_ref(denied, mirrors, allow), (denied, False))
@@ -113,7 +119,7 @@ class UrlHelpersTest(unittest.TestCase):
         out, stats = g.transform_backend_index(
             gallery, library=False, registry_mirrors=mirrors, allowlist=allow
         )
-        self.assertEqual(out[0]["uri"], "quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-x")
+        self.assertEqual(out[0]["uri"], "oci://quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-x")
         self.assertEqual(out[0]["mirrors"], ["localai/localai-backends:latest-cpu-x"])
         self.assertEqual(stats["oci_rewritten"], 1)
         self.assertEqual(stats["oci_not_allowlisted"], 1)
@@ -300,7 +306,7 @@ class ConfigInlineTest(unittest.TestCase):
             }
         ]
         out, stats = g.transform_backend_index(gallery, library=False, registry_mirrors=mirrors)
-        self.assertEqual(out[0]["uri"], "quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-x")
+        self.assertEqual(out[0]["uri"], "oci://quay.m.daocloud.io/go-skynet/local-ai-backends:latest-cpu-x")
         self.assertEqual(out[0]["mirrors"], ["localai/localai-backends:latest-cpu-x"])
         self.assertEqual(stats["oci_rewritten"], 1)
 
