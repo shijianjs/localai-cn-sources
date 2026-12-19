@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-18T23:39:55Z",
+  "generatedAt": "2026-12-19T22:58:50Z",
   "stats": {
     "models_gallery": {
-      "entries": 2158,
+      "entries": 2161,
       "files": 4761,
-      "config_inlined": 725,
+      "config_inlined": 728,
       "config_stub_dropped": 1409,
       "config_proxied": 2,
       "files_modelscope": 2901,
@@ -12,9 +12,9 @@
       "files_github_proxied": 137
     },
     "models_library": {
-      "entries": 2158,
+      "entries": 2161,
       "files": 4761,
-      "config_inlined": 725,
+      "config_inlined": 728,
       "config_stub_dropped": 1409,
       "config_proxied": 2,
       "files_modelscope": 2901,
@@ -22,13 +22,13 @@
       "files_github_proxied": 137
     },
     "backends_gallery": {
-      "entries": 1042,
-      "oci_rewritten": 1787,
+      "entries": 1044,
+      "oci_rewritten": 1791,
       "oci_not_allowlisted": 0
     },
     "backends_library": {
-      "entries": 1184,
-      "oci_rewritten": 2071,
+      "entries": 1188,
+      "oci_rewritten": 2079,
       "oci_not_allowlisted": 0
     },
     "addons": {
