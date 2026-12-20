@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T22:58:50Z",
+  "generatedAt": "2026-12-20T23:28:41Z",
   "stats": {
     "models_gallery": {
       "entries": 2161,
@@ -22,13 +22,13 @@
       "files_github_proxied": 137
     },
     "backends_gallery": {
-      "entries": 1044,
-      "oci_rewritten": 1791,
+      "entries": 1046,
+      "oci_rewritten": 1795,
       "oci_not_allowlisted": 0
     },
     "backends_library": {
-      "entries": 1188,
-      "oci_rewritten": 2079,
+      "entries": 1191,
+      "oci_rewritten": 2085,
       "oci_not_allowlisted": 0
     },
     "addons": {
