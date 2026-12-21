@@ -7,6 +7,10 @@ venv/
 # Local ModelScope repo file-list cache (decisions live in cache/modelscope-matches.json)
 /cache/modelscope-repos.json
 
+# Search add-on build intermediates: only the signed-by-digest zips are published
+/dist/addons/hf-mirror-search
+/dist/addons/modelscope-search
+
 # IDEA: keep only the project icon
 /.idea/*
 !/.idea/icon.svg

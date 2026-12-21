@@ -16,6 +16,10 @@
 | `scripts/generate.py` | 生成器：拉取官方索引 → 改写 URL / 内联模型基础配置 → 写入 `dist/` 与 `cache/modelscope-matches.json`。 |
 | `scripts/apply_sources.py` | 通过 LocalAI 的 `/api/library/sources` 切到本仓库索引（禁用默认源、添加带 mirrors 的 `localai-cn-*` 源），并通过 `/api/plugins/marketplaces` 切到镜像 plugin marketplace。 |
 | `scripts/probe_proxies.py` | 读取 `github.proxy_nodes_urls`（如 `https://hubp.tbedu.top/nodes.json`）并测速，输出排序后的 `github.proxies` 配置。 |
+| `scripts/build_search_addons.py` | 用 Docker 里的 Go 1.26 编译 `addons/cn-model-search`（注入 LocalAI 源码 replace），产出两个可执行文件到 `dist/addons/`。 |
+| `scripts/apply_search_sources.py` | 上传并安装 `dist/addons/*-search-*.zip`，启用 add-on，并把 `/api/models/search/sources` 的 enabled 设为 `["hf-mirror","modelscope"]`。 |
+| `addons/cn-model-search/` | Go 源码：一个二进制按可执行文件名切换 hf-mirror / ModelScope 两种 model-search source。 |
+| `addons/hf-mirror-search/`、`addons/modelscope-search/` | 两个 add-on 的 `manifest.json` 与 `package/platforms.yaml`，由 LocalAI 的 `zip.sh` 打包。 |
 | `dist/` | **生成产物，不要手改**。`gallery/` 与 `library/` 两套格式的 models/backends 索引、`addons/index.yaml`、`plugins/marketplace.json`、`localai-cn-sources.json`、`localai-cn.env`、`docker-compose.override.yaml`、`report.json`。 |
 | `docker/Dockerfile.localai-with-git` | 给缺少 git 的 LocalAI v5.2.0 镜像补 git，供插件 inspect/install 使用；不是生成产物。 |
 | `cache/modelscope-matches.json` | ModelScope 匹配决策缓存（含已匹配 URL 与未命中记录），提交进仓库让 CI 只查新增文件。 |
@@ -33,6 +37,10 @@ python scripts/generate.py --validate-only # 离线校验 dist/
 python -m unittest discover -s tests -v
 python scripts/apply_sources.py --url http://localhost:6547
 python scripts/probe_proxies.py
+python scripts/build_search_addons.py --localai-src S:/workspace/github/mudler/LocalAI
+python scripts/apply_search_sources.py --url http://localhost:6547
+curl http://localhost:6547/api/models/search/sources
+curl 'http://localhost:6547/api/models/search?q=qwen&limit=5'
 curl http://localhost:6547/api/plugins/marketplaces
 curl 'http://localhost:6547/api/plugins/catalog?limit=20'
 ```
@@ -66,6 +74,14 @@ curl 'http://localhost:6547/api/plugins/catalog?limit=20'
   `upstream.plugin_marketplace`，输出 `dist/plugins/marketplace.json`。只给 `plugins[].source.url`
   的 GitHub 地址加 `github.proxies[0]` 前缀，`sha` / `path` / `git-subdir` 不动；
   `apply_sources.py` 通过 `/api/plugins/marketplaces` 添加 `localai-cn` 并禁用官方 `localai`。
+- **在线搜索（`modelsearch`）也是独立扩展点**：LocalAI 内置 `huggingface` provider 把
+  `https://huggingface.co/api/models` 写死，不读 `HF_ENDPOINT`；ModelScope 无内置 provider。
+  用 `addons/cn-model-search` 编译 `hf-mirror-search` / `modelscope-search`，通过 `model-search` slot
+  注册 source id `hf-mirror` / `modelscope`，结果 `uri` 必须是可直接下载的 `.gguf` 直链
+  （importer 只按 `.gguf` 后缀匹配，不会去访问 huggingface.co 元数据）。
+  hf-mirror 搜索用 `expand[]=siblings` 一次拿文件列表，别再逐仓库打 tree API（会 429）。
+  `apply_search_sources.py` 负责安装并把内置源从 enabled 集合去掉；登录关闭时安装 add-on 需要
+  临时打开 `LOCALAI_ADDON_HOST_UI_GRANTS_WITHOUT_AUTH`，装完必须恢复。
 - **v5.2.0 官方镜像缺少 git**：catalog 不需要 git，`inspect` / `install` 需要。遇到
   `git init: exec: "git": executable file not found in $PATH` 时用 `docker/Dockerfile.localai-with-git`
   重建镜像；不要在 `dist/` 里改 marketplace JSON 去绕开 SHA 固定。LocalAI master 已把 git 放进运行时依赖。
