@@ -1,9 +1,0 @@
-schema: 1
-addon: modelscope-search
-executable: modelscope-search
-manifest: manifest.json
-platforms:
-  - platform: linux/amd64
-    enabled: true
-    runner: ubuntu-24.04
-    native_check: executable-start

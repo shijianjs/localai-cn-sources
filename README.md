@@ -50,7 +50,6 @@ LocalAI 的资源来源不止「模型库」一个，下面这些都会影响国
 | **模型文件** | `huggingface.co/...`、`huggingface://...` | 优先 **ModelScope**（仅当 sha256 完全一致，且固定到具体 commit）；找不到则换 `hf-mirror.com` |
 | **GitHub 资源下载** | `github.com/.../releases/download/...`、`raw.githubusercontent.com/...` | 加可配置的 GitHub 代理前缀（默认 `https://gh-proxy.com/`，`https://fastgit.cc/` 作镜像回退） |
 | LocalAI 自身识别 HuggingFace 镜像 | `HF_ENDPOINT` / `HF_MIRROR` | 生成配置里同时设置 `HF_ENDPOINT=https://hf-mirror.com` |
-| **在线模型搜索**（模型页「搜索」标签） | 内置 `huggingface` provider 硬编码 `https://huggingface.co/api/models` | 新增 `hf-mirror-search` add-on（走 hf-mirror）+ `modelscope-search` add-on，并禁用内置源 |
 | 后端 / 附加组件 OCI 镜像 | `quay.io/go-skynet/local-ai-backends:*`、`quay.io/go-skynet/local-ai-addons:*` | 映射到 **DaoCloud**（`quay.m.daocloud.io` / `docker.m.daocloud.io`），按 `allows.txt` 白名单过滤；后端/附加组件镜像已加入白名单，当前全部改写 |
 | LocalAI 自身 Docker 镜像 | `localai/localai:latest-*` | 已在 DaoCloud 白名单，Docker Desktop 配 `https://docker.m.daocloud.io` 或直接用 `docker.m.daocloud.io/localai/localai:<tag>` |
 
@@ -154,43 +153,6 @@ curl 'http://localhost:6547/api/plugins/catalog?limit=20'
 首次列表需要经代理拉取约 4MB 索引，稍等几秒。`/backends` 返回的是**已安装**的后端列表，
 画廊里可选后端看 `/backends/available`。插件 marketplace 与 catalog 可在线刷新，不需要重启；
 但插件 `inspect` / `install` 还需要容器内有 `git`（见「局限与注意事项」）。
-
-### 在线搜索：hf-mirror 与 ModelScope
-
-模型页「搜索」标签走的是另一套 API：`/api/models/search`。LocalAI 内置的 `huggingface` provider
-把 `https://huggingface.co/api/models` 写死在代码里，**不读 `HF_ENDPOINT`**，所以只设镜像环境变量
-并不能让搜索可用；ModelScope 也没有内置 provider。
-
-本项目用 LocalAI 自己的 **model-search add-on** 扩展点补上两个来源：
-
-| 搜索源 ID | 上游 | 产物 |
-| --- | --- | --- |
-| `hf-mirror` | `https://hf-mirror.com/api/models`（带 `expand[]=siblings`，一次请求拿到文件列表） | `dist/addons/hf-mirror-search-0.1.2-linux-amd64.zip` |
-| `modelscope` | `https://www.modelscope.cn/api/v1/dolphin/models` + 文件树 API | `dist/addons/modelscope-search-0.1.2-linux-amd64.zip` |
-
-两者都只返回**带可直接下载 `.gguf` 文件**的仓库：结果里的 `uri` 是 hf-mirror / ModelScope 的
-直链，LocalAI 的 `.gguf` importer 可以直接导入，不会再回头访问不可达的 huggingface.co。
-搜索结果不包含 `has_variants`，因为远端文件列表由 add-on 自己解析，不经过 LocalAI 的
-`/api/models/remote/files`（那个接口仍然硬编码 huggingface.co）。
-
-构建与安装：
-
-```bash
-python scripts/build_search_addons.py \
-  --localai-src S:/workspace/github/mudler/LocalAI
-python scripts/apply_search_sources.py --url http://localhost:6547
-```
-
-`apply_search_sources.py` 会上传两个 zip、安装并启用 add-on，然后把 `/api/models/search/sources`
-的 enabled 集合设为 `["hf-mirror","modelscope"]`（内置 `huggingface` 仍在列表里但不会被搜索）。
-
-- 若 LocalAI **关闭了登录**，从文件安装 add-on 会被 `locked_by_deployment` 拒绝。临时给容器加
-  `LOCALAI_ADDON_HOST_UI_GRANTS_WITHOUT_AUTH=true` 并重启，运行脚本后再去掉该变量并重启即可；
-  已安装的 add-on 不需要这个变量也能继续运行。
-- 这两个 add-on 目前只打包了 `linux/amd64`。其他平台需要在
-  `addons/*/package/platforms.yaml` 里启用对应行并提供原生二进制。
-- 搜索结果经过 LocalAI 的缓存，刚切换完用相同的 `q`/`limit`/`sort` 可能拿到旧结果；换一个
-  参数或等缓存过期即可。
 
 ### 方式 B：Docker Compose 环境变量（只切模型/后端画廊）
 
@@ -337,9 +299,6 @@ python -m unittest discover -s tests -v
   已在临时容器（Ubuntu 24.04 + git 2.43.0）验证：`inspect` 返回 token 与 5 个文件，
   `POST /api/plugins/installs` 成功创建安装任务。注意 `inspect` 拉的是 marketplace 里的 pinned SHA，
   代理只加在 git URL 前缀上，commit 没有被改写。
-- **在线搜索的 HF 地址写死在 LocalAI 代码里**：内置 `/api/models/search` 的 `huggingface` provider 不使用
-  `HF_ENDPOINT`，所以本项目改用两个 add-on（`hf-mirror` / `modelscope`）并把内置源从 enabled 集合里去掉。
-  这两个源只列出能直接下载 `.gguf` 的仓库，且只提供 `linux/amd64` 包；换平台需要自行编译。
 - **第三方代理是中间人**：模型库索引本身没有签名，经代理拉取的索引理论上可被替换（模型文件仍会按索引里的
   sha256 校验，但索引被改则 sha256 也会被改）。介意的话可以把 `dist/` 自己托管到可信地址，或在配置里
   换成你信任的代理/自建代理；模型基础配置已内联，减少了一次 GitHub 请求。
