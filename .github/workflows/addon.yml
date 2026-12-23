@@ -1,0 +1,88 @@
+name: Publish add-on release
+
+# Builds the "LocalAI 国内源" add-on (UI bundle + Linux/amd64 Go executable),
+# packages the zip, and attaches both the zip and a digest-pinned add-on
+# library index to a GitHub Release. Users then install from the LocalAI
+# Add-ons catalog by registering the release's addons-index.yaml as an addon
+# library source — no local source build required.
+#
+# Trigger on a v* tag or manually. Files attached to the release:
+#   cn-sources-<version>-linux-amd64.zip
+#   addons-index.yaml   (artifact via gh-proxy.com, Chinese header)
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # LocalAI commit that ships pkg/addons/sdk/idle used by the add-on executable.
+  LOCALAI_REF: 97877746fbe93e227b2028aeca41c519d7752ec8
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  addon:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: addons/cn-sources/ui/package-lock.json
+
+      - name: Build UI bundle
+        working-directory: addons/cn-sources/ui
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Checkout LocalAI build context
+        uses: actions/checkout@v4
+        with:
+          repository: mudler/LocalAI
+          ref: ${{ env.LOCALAI_REF }}
+          path: localai-src
+
+      - name: Build Linux/amd64 executable
+        run: |
+          docker build --build-context "localai=localai-src" \
+            -f addons/cn-sources/Dockerfile \
+            --output type=local,dest=addons/cn-sources/dist \
+            addons/cn-sources
+
+      - name: Package zip and generate add-on index
+        id: pkg
+        run: |
+          python scripts/package_addon.py
+          ZIP="$(ls release/cn-sources-*-linux-amd64.zip | tail -1)"
+          TAG="${GITHUB_REF_NAME}"
+          # A tag release uses the immutable tag URL; a manual run uses latest.
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            ARTIFACT="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$ZIP")"
+          else
+            ARTIFACT="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/$(basename "$ZIP")"
+          fi
+          python scripts/generate_addon_index.py --zip "$ZIP" \
+            --artifact-url "$ARTIFACT" --out release/addons-index.yaml
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+
+      - name: Attach artifacts to GitHub Release
+        env:
+          TAG: ${{ github.ref_name }}
+          ZIP: ${{ steps.pkg.outputs.zip }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "Manual run: artifacts built and verified, skipping release creation."
+            exit 0
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" "$ZIP" release/addons-index.yaml --clobber

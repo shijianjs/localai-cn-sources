@@ -1,0 +1,152 @@
+/* Setup page: source status list, options row and operation log. */
+
+.ish-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--dk-card, #ffffff);
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-2, 12px);
+}
+
+.ish-setup > .ish-muted,
+.ish-setup > .ish-section__head {
+  margin: 0;
+}
+
+.ish-setup__options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.ish-setup__options .ish-field {
+  min-width: 190px;
+}
+
+.ish-setup__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  font-size: var(--dk-text-13, 13px);
+  color: var(--dk-text, #1f2328);
+  cursor: pointer;
+}
+
+.ish-setup__toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--dk-accent, #0969da);
+  cursor: pointer;
+}
+
+.ish-setup__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ish-setup__group-title {
+  margin: 6px 0 0;
+  font-size: var(--dk-text-12, 12px);
+  font-weight: var(--dk-weight-semibold, 600);
+  color: var(--dk-muted, #656d76);
+  letter-spacing: 0.02em;
+}
+
+.ish-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ish-status__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  background: var(--dk-inset, #f6f8fa);
+  font-size: var(--dk-text-13, 13px);
+}
+
+.ish-status__kind {
+  color: var(--dk-muted, #656d76);
+  flex-shrink: 0;
+}
+
+.ish-status__id {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.ish-status__url {
+  color: var(--dk-muted, #656d76);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ish-status__error {
+  color: var(--dk-error-text, #cf222e);
+  font-size: var(--dk-text-12, 12px);
+  flex-shrink: 0;
+}
+
+.ish-setup__log-wrap {
+  min-width: 0;
+}
+
+.ish-setup__log {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  background: var(--dk-inset, #f6f8fa);
+  color: var(--dk-text, #1f2328);
+  font-family: var(--dk-font-mono, ui-monospace, monospace);
+  font-size: var(--dk-text-12, 12px);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.ish-setup__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.ish-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dk-accent-text, #0969da);
+  font-size: var(--dk-text-13, 13px);
+  text-decoration: none;
+}
+
+.ish-link:hover {
+  text-decoration: underline;
+}
+
+.ish-setup__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--dk-muted, #656d76);
+  font-size: var(--dk-text-13, 13px);
+  line-height: 1.55;
+}

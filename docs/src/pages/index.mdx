@@ -1,0 +1,97 @@
+---
+title: localai-cn-sources
+description: '让 LocalAI 在中国大陆网络环境下可用：把官方模型库、后端库、附加组件与插件 marketplace 转换成国内可下载的镜像索引，并提供一键切换插件。'
+hide_table_of_contents: true
+wrapperClassName: dfk-home
+---
+
+import Link from '@docusaurus/Link';
+import {registerDfkElements} from 'duckfn-docs-kit';
+
+import styles from '@site/src/pages/index.module.css';
+
+{registerDfkElements()}
+
+{/* Same scaffold as duckfn-kuva: `dfk-home` lets `src/css/home.css` give the
+    hero full width; `<dfk-hero>` resolves `/img/logo.svg` against the site
+    baseUrl, so the logo works on GitHub Pages sub-paths. */}
+
+<dfk-hero
+  logo-src="/img/logo.svg"
+  title="localai-cn-sources"
+  tagline="让 LocalAI 在国内网络环境下可用">
+
+<dfk-action kind="primary" href="/docs/user-guide/installation">开始使用</dfk-action>
+
+<dfk-action kind="secondary" href="https://github.com/shijianjs/localai-cn-sources" icon="simple-icons:github">GitHub</dfk-action>
+
+<dfk-badge href="https://github.com/shijianjs/localai-cn-sources/releases" src="https://img.shields.io/github/v/release/shijianjs/localai-cn-sources?style=flat&logo=github" alt="Latest release" />
+
+<dfk-badge href="https://github.com/shijianjs/localai-cn-sources/blob/main/LICENSE" src="https://img.shields.io/badge/license-MIT-1268e8.svg?style=flat&logo=github" alt="MIT license" />
+
+</dfk-hero>
+
+<dfk-features section-title="四个扩展点，一份镜像索引">
+
+<dfk-feature icon="lucide:database" title="模型库">
+官方模型画廊 / 模型库索引的国内版：模型文件优先走 ModelScope（sha256 严格一致才改写），其余走 hf-mirror；模型基础配置直接内联，不再逐条去 GitHub 拉取。
+</dfk-feature>
+
+<dfk-feature icon="lucide:cpu" title="后端库">
+后端索引里的 OCI 镜像改写为 DaoCloud 镜像（`quay.m.daocloud.io` / `docker.m.daocloud.io`），按白名单过滤，未命中保持原地址，不改 digest。
+</dfk-feature>
+
+<dfk-feature icon="lucide:puzzle" title="附加组件">
+附加组件注册表镜像：保留原有 digest 与 policy，仅把 registry host 换成国内可达的 DaoCloud 镜像。
+</dfk-feature>
+
+<dfk-feature icon="lucide:plug" title="插件 marketplace">
+Claude Code plugin format 的 marketplace：给 `git-subdir` source 的 GitHub 地址加 gh-proxy 前缀，`sha` / `path` 原样保留。
+</dfk-feature>
+
+<dfk-feature icon="lucide:refresh-cw" title="每日自动刷新">
+GitHub Actions 每天从官方索引重新生成 `dist/` 并提交；ModelScope 匹配决策写入缓存，只查新增文件。
+</dfk-feature>
+
+<dfk-feature icon="lucide:mouse-pointer-click" title="插件一键切换">
+「LocalAI 国内源」插件通过 `/api/library/sources` 与 `/api/plugins/marketplaces` 一键停用官方源、添加带 mirrors 的国内源，不用再跑 Python 脚本。
+</dfk-feature>
+
+</dfk-features>
+
+<section className={styles.sectionTint}>
+<div className={styles.sectionInner}>
+
+## 装插件，点一下
+
+```bash title="不需要本地跑脚本"
+# 1. 从 GitHub Release 下载 cn-sources-0.1.0-linux-amd64.zip，在 LocalAI「附加组件 → 从文件安装」上传；
+#    或把 releases/latest/download/addons-index.yaml 注册为 addon library source 后从目录安装。
+# 2. 打开插件 → 选择索引格式（默认自动检测）→ 点「一键切换国内源」。
+# 3. 重启 LocalAI，模型库 / 后端库 / 附加组件 / 插件 marketplace 即走国内索引。
+```
+
+详见[安装与切换](/docs/user-guide/installation)。
+
+</div>
+</section>
+
+<dfk-next-steps section-title="接下来看哪里">
+
+<dfk-step href="/docs/intro" title="项目简介">
+这个项目为 LocalAI 做了什么，一页讲清。
+</dfk-step>
+
+<dfk-step href="/docs/user-guide/installation" title="安装与切换">
+Release zip、注册表 URL 与插件一键切换。
+</dfk-step>
+
+<dfk-step href="/docs/user-guide/using" title="使用插件">
+状态列表、格式选择、一键切换与恢复官方源。
+</dfk-step>
+
+<dfk-step href="/docs/development/architecture" title="开发指南">
+生成流程、转换规则、配置与构建发版。
+</dfk-step>
+
+</dfk-next-steps>

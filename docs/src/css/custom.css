@@ -1,0 +1,112 @@
+/**
+ * Any CSS included here will be global. The classic template
+ * bundles Infima by default. Infima is a CSS framework designed to
+ * work well for content-centric websites.
+ */
+
+/* Shared building blocks from duckfn-docs-kit: the `--duckfn-*` brand tokens
+   and the TOC-toggle styles. The `dfk-*` home components carry their own
+   styles inside the JS bundle (shadow DOM), so they need nothing here. Both
+   files live in the kit so other extension docs sites get the same look
+   without copying code. */
+@import 'duckfn-docs-kit/src/kit.css';
+/* The landing page's shell override; scoped to `html.dfk-home`. */
+@import './home.css';
+
+/* Brand colours.
+   This site reuses the duckfn-kuva docs scaffold unchanged (kit.css, home.css,
+   dfk-* components) and only re-declares the palette through the same custom
+   properties, so the blue of our logo (#1268e8) replaces the kit's duck blue
+   without forking any kit source.
+
+   The seven --ifm-color-primary* steps and the --duckfn-* tokens are scaled
+   from #1268e8 by the same lightness ratios the template uses, so hover states,
+   links, selected sidebar items, hero gradient and buttons keep their relative
+   contrast relationships.
+
+   Contrast, checked against the palettes below:
+     #1268e8 on white           5.03:1  -> light-mode primary for text and links
+     white on #1268e8           5.03:1  -> buttons and badges
+     #5c9bf5 on #1b1b1d         6.11:1  -> dark-mode primary for text and links
+     white on #1f6fe0           4.76:1  -> dark-mode button label (see below)
+     #ffb02b on white           1.9:1   -> decorative underline only, no text
+
+   The kit's --duckfn-* defaults come from tokens.css (imported above); this
+   file overrides them after the import so the home page, cards and buttons
+   all pick up our brand colour through inheritance across the shadow boundary. */
+:root {
+  --ifm-color-primary: #1268e8;
+  --ifm-color-primary-dark: #105dcf;
+  --ifm-color-primary-darker: #0f58c5;
+  --ifm-color-primary-darkest: #0d48a1;
+  --ifm-color-primary-light: #2576ee;
+  --ifm-color-primary-lighter: #317def;
+  --ifm-color-primary-lightest: #5393f2;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+
+  --duckfn-blue: #1268e8;
+  --duckfn-blue-deep: #0d48a1;
+  --duckfn-blue-bright: #2576ee;
+  --duckfn-blue-soft: #e7f0fd;
+  --duckfn-tint: #f5f9ff;
+  --duckfn-glow: rgba(18, 104, 232, 0.12);
+  --duckfn-glow-warm: rgba(255, 176, 43, 0.16);
+  --duckfn-card-bg: #ffffff;
+  --duckfn-card-border: #dbe6f7;
+  --duckfn-shadow: 0 8px 24px rgba(18, 104, 232, 0.12);
+  --duckfn-yellow: #ffb02b;
+  --duckfn-btn-bg: #1268e8;
+  --duckfn-btn-bg-hover: #0d48a1;
+  --duckfn-btn-fg: #ffffff;
+  --duckfn-outline-border: #b7cff5;
+}
+
+/* For readability concerns, you should choose a lighter palette in dark mode.
+   The blue #1268e8 only reaches 3.42:1 against #1b1b1d, which is not enough
+   for body text, so the dark ramp moves to a lighter sky blue. */
+[data-theme='dark'] {
+  --ifm-color-primary: #5c9bf5;
+  --ifm-color-primary-dark: #4a8ff3;
+  --ifm-color-primary-darker: #4289f2;
+  --ifm-color-primary-darkest: #2b74e4;
+  --ifm-color-primary-light: #6ea7f7;
+  --ifm-color-primary-lighter: #76acf8;
+  --ifm-color-primary-lightest: #9cc4fc;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+
+  --duckfn-blue: #5c9bf5;
+  --duckfn-blue-deep: #5c9bf5;
+  --duckfn-blue-bright: #9cc4fc;
+  --duckfn-blue-soft: #17253d;
+  --duckfn-tint: #1b2433;
+  --duckfn-glow: rgba(92, 155, 245, 0.16);
+  --duckfn-glow-warm: rgba(255, 176, 43, 0.12);
+  --duckfn-card-bg: #242526;
+  --duckfn-card-border: #33405c;
+  --duckfn-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --duckfn-yellow: #ffb02b;
+  /* The dark primary is a light blue, so white on it would only be ~2.8:1.
+     Buttons therefore get their own deeper blue: white on #1f6fe0 is 4.76:1. */
+  --duckfn-btn-bg: #1f6fe0;
+  --duckfn-btn-bg-hover: #2274e8;
+  --duckfn-btn-fg: #ffffff;
+  --duckfn-outline-border: #33405c;
+}
+
+/* The accent is decorative only (the short rule under the hero title); never
+   use it as a text colour on light backgrounds. */
+
+/* Two implementations side by side. */
+.code-compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.code-compare > div {
+  flex: 1 1 20rem;
+  /* Without this, the code blocks keep their intrinsic width and overflow. */
+  min-width: 0;
+}

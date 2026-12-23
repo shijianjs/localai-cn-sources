@@ -1,0 +1,375 @@
+/* Shared base sheet of the LocalAI CN Sources add-on, adopted into one shadow
+   root. Theme comes only from the host's inherited --dk-* custom properties;
+   no host class, no host component kit, no scoped <style> injection. Every
+   standard control (button, input, select, callout, empty state, code, header)
+   is drawn here with semantic classes so the page is decoupled from the host UI. */
+
+:host {
+  display: block;
+  color: var(--dk-text, #1f2328);
+  font-family: var(--dk-font-body, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+  font-size: var(--dk-text-15, 15px);
+  line-height: 1.5;
+  width: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* Custom elements default to display:inline; give the semantic tags a block
+   baseline so layout never relies on a parent's blockification. */
+ish-app, ish-header, ish-setup, ish-status, ish-log {
+  display: block;
+}
+
+.ish-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  padding: 4px 0 40px;
+}
+
+/* ---- Page header -------------------------------------------------------- */
+.ish-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ish-header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ish-header__title {
+  margin: 0;
+  font-family: var(--dk-font-display, var(--dk-font-body, system-ui, sans-serif));
+  font-size: var(--dk-text-32, 32px);
+  font-weight: var(--dk-weight-bold, 700);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.ish-header__supporting {
+  margin: 0;
+  color: var(--dk-muted, #656d76);
+  font-size: var(--dk-text-13, 13px);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- Section / Field ---------------------------------------------------- */
+.ish-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--dk-card, #ffffff);
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-2, 12px);
+}
+
+.ish-section__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.ish-section__title {
+  margin: 0;
+  font-size: var(--dk-text-15, 15px);
+  font-weight: var(--dk-weight-semibold, 600);
+}
+
+.ish-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ish-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--dk-text-13, 13px);
+  font-weight: var(--dk-weight-semibold, 600);
+}
+
+/* ---- Buttons ------------------------------------------------------------ */
+.ish-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  background: var(--dk-card, #ffffff);
+  color: var(--dk-text, #1f2328);
+  font: inherit;
+  font-size: var(--dk-text-13, 13px);
+  font-weight: var(--dk-weight-semibold, 600);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.ish-btn:hover:not(:disabled) {
+  background: var(--dk-hover, #e2e5ea);
+}
+
+.ish-btn:focus-visible {
+  outline: 2px solid var(--dk-accent, #0969da);
+  outline-offset: 2px;
+}
+
+.ish-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ish-btn--primary {
+  background: var(--dk-accent, #0969da);
+  border-color: var(--dk-accent, #0969da);
+  color: var(--dk-on-accent, #ffffff);
+}
+
+.ish-btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dk-accent, #0969da) 88%, var(--dk-text, #1f2328));
+  border-color: color-mix(in srgb, var(--dk-accent, #0969da) 88%, var(--dk-text, #1f2328));
+}
+
+.ish-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.ish-btn--ghost:hover:not(:disabled) {
+  background: var(--dk-hover, #e2e5ea);
+}
+
+.ish-btn--danger {
+  color: var(--dk-error-text, #cf222e);
+}
+
+.ish-btn--danger:hover:not(:disabled) {
+  background: var(--dk-error-wash, #ffebe9);
+}
+
+.ish-btn--icon {
+  padding: 4px;
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.ish-btn iconify-icon {
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.ish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- Inputs / Select --------------------------------------------------- */
+.ish-input, .ish-select {
+  height: 32px;
+  padding: 4px 9px;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  background: var(--dk-card, #ffffff);
+  color: var(--dk-text, #1f2328);
+  font: inherit;
+  font-size: var(--dk-text-13, 13px);
+}
+
+.ish-input:focus, .ish-select:focus {
+  outline: 2px solid var(--dk-accent, #0969da);
+  outline-offset: -1px;
+}
+
+.ish-input:disabled, .ish-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---- Callout / Status / Empty / Code / Muted --------------------------- */
+.ish-callout {
+  padding: 9px 12px;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  background: var(--dk-inset, #f6f8fa);
+  font-size: var(--dk-text-13, 13px);
+}
+
+.ish-callout--error {
+  border-color: var(--dk-error-border, #ffcecb);
+  background: var(--dk-error-wash, #ffebe9);
+  color: var(--dk-error-text, #cf222e);
+}
+
+.ish-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--dk-radius-pill, 999px);
+  background: var(--dk-accent-wash, #ddf4ff);
+  color: var(--dk-accent-text, #0969da);
+  font-size: var(--dk-text-12, 12px);
+  font-weight: var(--dk-weight-semibold, 600);
+  white-space: nowrap;
+}
+
+.ish-chip--ok {
+  background: var(--dk-ok-wash, #dafbe1);
+  color: var(--dk-ok-text, #1a7f37);
+}
+
+.ish-chip--warn {
+  background: var(--dk-warn-wash, #fff8c5);
+  color: var(--dk-warn-text, #9a6700);
+}
+
+.ish-chip--muted {
+  background: var(--dk-inset, #f6f8fa);
+  color: var(--dk-muted, #656d76);
+}
+
+.ish-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 24px;
+  border: 1px dashed var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-2, 12px);
+  background: var(--dk-card, #ffffff);
+  text-align: center;
+  color: var(--dk-muted, #656d76);
+}
+
+.ish-empty > iconify-icon {
+  font-size: 32px;
+  color: var(--dk-muted, #656d76);
+}
+
+.ish-empty__text {
+  margin: 0;
+  max-width: 52ch;
+  font-size: var(--dk-text-13, 13px);
+  line-height: 1.55;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.ish-code {
+  display: block;
+  max-height: 220px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-1, 8px);
+  background: var(--dk-inset, #f6f8fa);
+  font-family: var(--dk-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--dk-text, #1f2328);
+}
+
+.ish-muted {
+  color: var(--dk-muted, #656d76);
+  font-size: var(--dk-text-13, 13px);
+}
+
+.ish-meta {
+  color: var(--dk-muted, #656d76);
+  font-size: var(--dk-text-12, 12px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Hover tooltip ------------------------------------------------------ */
+.ish-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+  outline: none;
+}
+
+.ish-tip__icon {
+  color: var(--dk-muted, #656d76);
+  font-size: 14px;
+  line-height: 1;
+  transition: color 0.12s ease;
+}
+
+.ish-tip:hover .ish-tip__icon,
+.ish-tip:focus .ish-tip__icon {
+  color: var(--dk-accent, #0969da);
+}
+
+.ish-tip__bubble {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 50;
+  width: max-content;
+  max-width: 320px;
+  padding: 8px 10px;
+  border-radius: var(--dk-radius-1, 8px);
+  background: var(--dk-text, #1f2328);
+  color: var(--dk-card, #ffffff);
+  font-size: var(--dk-text-12, 12px);
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.ish-tip:hover .ish-tip__bubble,
+.ish-tip:focus .ish-tip__bubble {
+  opacity: 1;
+  visibility: visible;
+}
+
+.ish-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ish-hidden {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .ish-page { padding: 12px 0 40px; }
+}

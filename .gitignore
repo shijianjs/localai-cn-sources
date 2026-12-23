@@ -7,6 +7,21 @@ venv/
 # Local ModelScope repo file-list cache (decisions live in cache/modelscope-matches.json)
 /cache/modelscope-repos.json
 
+# Add-on build intermediates and release artifacts (never committed)
+/addons/cn-sources/dist/
+/addons/cn-sources/ui/dist/
+/addons/cn-sources/ui/node_modules/
+/release/
+*.zip
+
+# Local scratch (browser checks, downloads)
+/tmp/
+
+# Docs site build artifacts
+/docs/node_modules/
+/docs/build/
+/docs/.docusaurus/
+
 # IDEA: keep only the project icon
 /.idea/*
 !/.idea/icon.svg
