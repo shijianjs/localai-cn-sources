@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T02:06:07Z",
+  "generatedAt": "2026-12-23T00:26:19Z",
   "localaiVersion": "v5.2.0",
   "upstream": {
     "models_gallery": "https://index.localai.io/models",
@@ -101,33 +101,33 @@
   ],
   "stats": {
     "models_gallery": {
-      "entries": 2161,
-      "files": 4761,
+      "entries": 2174,
+      "files": 4801,
       "config_inlined": 728,
-      "config_stub_dropped": 1409,
+      "config_stub_dropped": 1420,
       "config_proxied": 2,
-      "files_modelscope": 2901,
-      "files_hf_mirror": 1723,
+      "files_modelscope": 2927,
+      "files_hf_mirror": 1737,
       "files_github_proxied": 137
     },
     "models_library": {
-      "entries": 2161,
-      "files": 4761,
+      "entries": 2174,
+      "files": 4801,
       "config_inlined": 728,
-      "config_stub_dropped": 1409,
+      "config_stub_dropped": 1420,
       "config_proxied": 2,
-      "files_modelscope": 2901,
-      "files_hf_mirror": 1723,
+      "files_modelscope": 2927,
+      "files_hf_mirror": 1737,
       "files_github_proxied": 137
     },
     "backends_gallery": {
-      "entries": 1046,
-      "oci_rewritten": 1795,
+      "entries": 1048,
+      "oci_rewritten": 1799,
       "oci_not_allowlisted": 0
     },
     "backends_library": {
-      "entries": 1191,
-      "oci_rewritten": 2085,
+      "entries": 1193,
+      "oci_rewritten": 2089,
       "oci_not_allowlisted": 0
     },
     "addons": {
@@ -145,8 +145,8 @@
       "enabled": true,
       "patterns": 1426
     },
-    "modelscopeRequests": 0,
-    "modelscopeMatches": 2347,
+    "modelscopeRequests": 19,
+    "modelscopeMatches": 2373,
     "modelscopeErrors": 0
   }
 }
