@@ -261,6 +261,16 @@ ish-app, ish-header, ish-setup, ish-status, ish-log {
   color: var(--dk-muted, #656d76);
 }
 
+.ish-empty--sm {
+  padding: 12px 16px;
+  gap: 2px;
+  border-radius: var(--dk-radius-1, 8px);
+}
+
+.ish-empty--sm > iconify-icon {
+  font-size: 20px;
+}
+
 .ish-empty > iconify-icon {
   font-size: 32px;
   color: var(--dk-muted, #656d76);
@@ -349,9 +359,16 @@ ish-app, ish-header, ish-setup, ish-status, ish-log {
 }
 
 .ish-tip:hover .ish-tip__bubble,
-.ish-tip:focus .ish-tip__bubble {
+.ish-tip:focus .ish-tip__bubble,
+.ish-tip:focus-within .ish-tip__bubble {
   opacity: 1;
   visibility: visible;
+}
+
+.ish-tip__bubble--url {
+  word-break: break-all;
+  font-family: var(--dk-font-mono, ui-monospace, monospace);
+  max-width: 380px;
 }
 
 .ish-sr-only {

@@ -14,6 +14,7 @@ import { SetupView } from './setup/setup'
 import { loadMeta } from './domain/meta'
 import {
   ApiError, applyCn, listMarketplaces, listSources, restoreOfficial,
+  setMarketplaceEnabled, setSourceEnabled,
 } from './domain/apply'
 import type { Meta, MetaResult } from './domain/meta'
 import type { HostApi } from './domain/apply'
@@ -40,6 +41,8 @@ class App {
       listMarketplaces: () => listMarketplaces(this.api),
       apply: (opts) => applyCn(this.api, this.requireMeta(), opts),
       restore: () => restoreOfficial(this.api, this.requireMeta()),
+      setSourceEnabled: (id, enabled) => setSourceEnabled(this.api, id, enabled),
+      setMarketplaceEnabled: (id, enabled) => setMarketplaceEnabled(this.api, id, enabled),
     })
 
     const root = el('ish-app', { class: 'ish-page' },

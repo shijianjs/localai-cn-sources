@@ -1,9 +1,11 @@
-/* Setup page: source status list, options row and operation log. */
+/* Setup page: options row, grouped source cards and operation log.
+   Cards use the near-white --dk-card surface (not the saturated --dk-inset
+   yellow) so a long list of sources stays calm and easy to scan. */
 
 .ish-setup {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   padding: 16px 18px;
   background: var(--dk-card, #ffffff);
   border: 1px solid var(--dk-edge, #d0d7de);
@@ -44,61 +46,233 @@
   cursor: pointer;
 }
 
-.ish-setup__summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ish-setup__group-title {
-  margin: 6px 0 0;
-  font-size: var(--dk-text-12, 12px);
-  font-weight: var(--dk-weight-semibold, 600);
-  color: var(--dk-muted, #656d76);
-  letter-spacing: 0.02em;
-}
-
+/* ---- Grouped cards ----------------------------------------------------- */
 .ish-status {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 16px;
 }
 
-.ish-status__row {
+.ish-status--busy .ish-switch {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.ish-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ish-group__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--dk-edge, #d0d7de);
-  border-radius: var(--dk-radius-1, 8px);
-  background: var(--dk-inset, #f6f8fa);
+  gap: 7px;
+  color: var(--dk-muted, #656d76);
+}
+
+.ish-group__head iconify-icon {
+  font-size: 15px;
+  color: var(--dk-accent-text, #3d4c93);
+}
+
+.ish-group__title {
   font-size: var(--dk-text-13, 13px);
+  font-weight: var(--dk-weight-semibold, 600);
+  letter-spacing: 0.02em;
 }
 
-.ish-status__kind {
-  color: var(--dk-muted, #656d76);
-  flex-shrink: 0;
+.ish-group__count {
+  padding: 0 6px;
+  border-radius: var(--dk-radius-pill, 999px);
+  background: var(--dk-accent-wash, #ddf4ff);
+  color: var(--dk-accent-text, #0969da);
+  font-size: 11px;
+  font-weight: var(--dk-weight-semibold, 600);
+  line-height: 18px;
 }
 
-.ish-status__id {
-  font-weight: 600;
-  flex-shrink: 0;
+.ish-group__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 8px;
 }
 
-.ish-status__url {
-  color: var(--dk-muted, #656d76);
+.ish-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  border-radius: var(--dk-radius-2, 8px);
+  background: var(--dk-card, #ffffff);
+  box-shadow: var(--dk-shadow-rest, 0 1px 2px rgb(0 0 0 / 0.05));
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ish-card:hover {
+  border-color: var(--dk-control-edge, #6c78b0);
+  box-shadow: var(--dk-shadow-float, 0 4px 14px rgb(0 0 0 / 0.1));
+}
+
+.ish-card--off {
+  opacity: 0.72;
+}
+
+.ish-card__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ish-card__title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--dk-text-13, 13px);
+  font-weight: var(--dk-weight-semibold, 600);
+  color: var(--dk-text, #1f2328);
+}
+
+.ish-card__switch {
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+.ish-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
 }
 
-.ish-status__error {
-  color: var(--dk-error-text, #cf222e);
+/* ---- Tags -------------------------------------------------------------- */
+.ish-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--dk-radius-pill, 999px);
+  background: var(--dk-inset, #f6f8fa);
+  color: var(--dk-muted, #656d76);
   font-size: var(--dk-text-12, 12px);
+  font-weight: var(--dk-weight-semibold, 600);
+  line-height: 1.5;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.ish-tag--ok {
+  background: var(--dk-ok-wash, #dafbe1);
+  color: var(--dk-ok-text, #1a7f37);
+}
+
+.ish-tag--accent {
+  background: var(--dk-accent-wash, #ddf4ff);
+  color: var(--dk-accent-text, #0969da);
+}
+
+.ish-tag--warn {
+  background: var(--dk-warn-wash, #fff8c5);
+  color: var(--dk-warn-text, #9a6700);
+}
+
+.ish-tag--error {
+  background: var(--dk-error-wash, #ffebe9);
+  color: var(--dk-error-text, #cf222e);
+}
+
+.ish-tag--muted {
+  background: var(--dk-inset, #f6f8fa);
+  color: var(--dk-muted, #656d76);
+}
+
+.ish-tag--url {
+  background: transparent;
+  border: 1px solid var(--dk-edge, #d0d7de);
+  color: var(--dk-accent-text, #0969da);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.ish-tag--url:hover {
+  background: var(--dk-accent-wash, #ddf4ff);
+  border-color: var(--dk-control-edge, #6c78b0);
+  text-decoration: underline;
+}
+
+.ish-tag--url iconify-icon {
+  font-size: 12px;
   flex-shrink: 0;
+}
+
+.ish-tip--url {
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.ish-tip--url .ish-tip__bubble {
+  left: auto;
+  right: 0;
+}
+
+/* ---- Toggle switch ----------------------------------------------------- */
+.ish-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.ish-switch__input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ish-switch__track {
+  display: inline-flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  padding: 2px;
+  border-radius: var(--dk-radius-pill, 999px);
+  background: var(--dk-control-edge, #6c78b0);
+  opacity: 0.5;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.ish-switch__thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--dk-card, #ffffff);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 0.15s ease;
+}
+
+.ish-switch__input:checked + .ish-switch__track {
+  background: var(--dk-ok, #1f7a4c);
+  opacity: 1;
+}
+
+.ish-switch__input:checked + .ish-switch__track .ish-switch__thumb {
+  transform: translateX(14px);
+}
+
+.ish-switch__input:focus-visible + .ish-switch__track {
+  outline: 2px solid var(--dk-accent, #0969da);
+  outline-offset: 2px;
 }
 
 .ish-setup__log-wrap {
@@ -110,7 +284,7 @@
   padding: 10px 12px;
   border: 1px solid var(--dk-edge, #d0d7de);
   border-radius: var(--dk-radius-1, 8px);
-  background: var(--dk-inset, #f6f8fa);
+  background: var(--dk-card, #ffffff);
   color: var(--dk-text, #1f2328);
   font-family: var(--dk-font-mono, ui-monospace, monospace);
   font-size: var(--dk-text-12, 12px);

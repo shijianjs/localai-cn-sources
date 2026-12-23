@@ -8,8 +8,8 @@ Add-ons catalog — no local source build required.
 
 Usage:
     python scripts/generate_addon_index.py \
-        --zip release/cn-sources-0.1.0-linux-amd64.zip \
-        --artifact-url https://github.com/shijianjs/localai-cn-sources/releases/download/v0.1.0/cn-sources-0.1.0-linux-amd64.zip \
+        --zip release/cn-sources-0.1.1-linux-amd64.zip \
+        --artifact-url https://github.com/shijianjs/localai-cn-sources/releases/download/v0.1.1/cn-sources-0.1.1-linux-amd64.zip \
         --out release/addons-index.yaml
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ PROXY_PREFIX = "https://gh-proxy.com/"
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--zip", default=str(ROOT / "release" / "cn-sources-0.1.0-linux-amd64.zip"),
+    parser.add_argument("--zip", default=str(ROOT / "release" / "cn-sources-0.1.1-linux-amd64.zip"),
                         help="path to the built add-on zip")
     parser.add_argument("--artifact-url", default="",
                         help="public https URL of the zip (defaults to the latest GitHub release asset)")

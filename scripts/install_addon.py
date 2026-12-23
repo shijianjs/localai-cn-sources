@@ -11,7 +11,7 @@ web UI's "Install from file":
 
 Usage:
     python scripts/install_addon.py --url http://localhost:6547
-    python scripts/install_addon.py --zip release/cn-sources-0.1.0-linux-amd64.zip
+    python scripts/install_addon.py --zip release/cn-sources-0.1.1-linux-amd64.zip
 
 With sign-in off, LocalAI may lock browser-side add-on grants. If the install
 is refused with no_auth, temporarily start LocalAI with

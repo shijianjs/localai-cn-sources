@@ -1,6 +1,7 @@
 // Setup page: one-click switch between the shipped official sources and the
-// mirrored localai-cn-* sources, plus restore and status. Retained mode: all
-// nodes are built once; named setters update status/log.
+// mirrored localai-cn-* sources, plus a grouped card view of every source with
+// an enable switch, info tooltip and URL link. Retained mode: chrome nodes are
+// built once; the dynamic card area is rebuilt only on refresh / toggle.
 
 import { el, icon, infoTip, setText, setClass } from '../shared/dom'
 import type { MetaResult } from '../domain/meta'
@@ -12,6 +13,146 @@ export interface SetupHost {
   listMarketplaces(): Promise<MarketplaceInfo[]>
   apply(opts: { format: Format; keepOfficial: boolean }): Promise<string[]>
   restore(): Promise<string[]>
+  setSourceEnabled(id: string, enabled: boolean): Promise<void>
+  setMarketplaceEnabled(id: string, enabled: boolean): Promise<void>
+}
+
+interface CardGroup<T> {
+  key: string
+  title: string
+  icon: string
+  officialOrder: string[]
+  partnerOf: (official: T) => string
+}
+
+const GROUPS: CardGroup<SourceInfo>[] = [
+  {
+    key: 'model',
+    title: '模型',
+    icon: 'lucide:database',
+    officialOrder: ['localai', 'official-models'],
+    partnerOf: (s) => s.id === 'localai' ? 'localai-cn-models' : 'localai-cn-models-library',
+  },
+  {
+    key: 'backend',
+    title: '推理引擎',
+    icon: 'lucide:cpu',
+    officialOrder: ['localai-backends', 'official-backends'],
+    partnerOf: (s) => s.id === 'localai-backends' ? 'localai-cn-backends' : 'localai-cn-backends-library',
+  },
+  {
+    key: 'addon',
+    title: '附加组件',
+    icon: 'lucide:puzzle',
+    officialOrder: ['official'],
+    partnerOf: () => 'localai-cn-addons',
+  },
+]
+
+const OFFICIAL_IDS = [
+  'localai', 'official-models', 'localai-backends', 'official-backends', 'official',
+]
+
+function ours(id: string): boolean {
+  return id.startsWith('localai-cn')
+}
+
+function shipped(s: SourceInfo): boolean {
+  return Boolean(s.default) || OFFICIAL_IDS.includes(s.id)
+}
+
+function active(s: SourceInfo): boolean {
+  return Boolean(s.enabled && !s.suspended)
+}
+
+/** Official first, its CN mirror immediately after, then other same-kind sources. */
+function orderSources<T extends { id: string; default?: boolean }>(
+  items: T[],
+  officialOrder: string[],
+  partnerOf: (official: T) => string,
+  isCn: (item: T) => boolean,
+  isOfficial: (item: T) => boolean,
+): T[] {
+  const byId = new Map(items.map((x) => [x.id, x]))
+  const used = new Set<string>()
+  const out: T[] = []
+  const take = (x: T | undefined) => {
+    if (x && !used.has(x.id)) { used.add(x.id); out.push(x) }
+  }
+  for (const oid of officialOrder) {
+    const official = byId.get(oid)
+    if (!official) continue
+    take(official)
+    take(byId.get(partnerOf(official)))
+  }
+  for (const x of items) if (isOfficial(x)) take(x)
+  for (const x of items) if (isCn(x)) take(x)
+  for (const x of items) take(x)
+  return out
+}
+
+function describeSource(s: SourceInfo): string {
+  const origin = ours(s.id) ? '国内镜像源' : (shipped(s) ? 'LocalAI 官方源' : '第三方源')
+  const kindName = s.kind === 'model' ? '模型库'
+    : s.kind === 'backend' ? '推理引擎（后端）'
+      : s.kind === 'addon' ? '附加组件' : s.kind
+  const fmt = s.format ? `，${s.format} 格式` : ''
+  let detail = ''
+  if (ours(s.id)) {
+    if (s.kind === 'model') {
+      detail = '模型文件优先走 ModelScope（sha256 校验一致），其余走 hf-mirror，GitHub 资源经 gh-proxy 代理。'
+    } else if (s.kind === 'backend') {
+      detail = 'OCI 镜像走 DaoCloud 白名单（不改动 digest / policy），索引经 gh-proxy 代理。'
+    } else {
+      detail = '保留 digest 与签名策略，仅将 registry host 替换为 DaoCloud 镜像。'
+    }
+  } else if (shipped(s)) {
+    detail = 'LocalAI 随版本自带的默认索引。'
+  } else {
+    detail = '用户自行添加的第三方源。'
+  }
+  const mirrors = s.mirrors?.length ? ` 配有 ${s.mirrors.length} 个备用镜像。` : ''
+  return `${origin} · ${kindName}${fmt}。${detail}${mirrors}`
+}
+
+function describeMarketplace(m: MarketplaceInfo): string {
+  const cn = ours(m.id)
+  const origin = cn ? '国内镜像插件市场' : (m.default ? 'LocalAI 官方插件市场' : '第三方插件市场')
+  const detail = cn
+    ? 'git-subdir 源经 gh-proxy 代理，sha 与 path 原样保留。'
+    : 'LocalAI 自带的 Claude Code plugin format marketplace。'
+  return `${origin}。${detail}`
+}
+
+/** An <a> chip: hover shows the full URL in a bubble, click opens it. */
+function urlTag(url: string): HTMLElement | null {
+  if (!url) return null
+  let host = url
+  try { host = new URL(url).host } catch { /* keep raw */ }
+  const link = el('a', {
+    class: 'ish-tag ish-tag--url',
+    href: url,
+    target: '_blank',
+    rel: 'noreferrer',
+    title: url,
+    'aria-label': `打开 ${url}`,
+  }, icon('lucide:external-link'), host)
+  const bubble = el('span', { class: 'ish-tip__bubble ish-tip__bubble--url', role: 'tooltip' }, url)
+  return el('span', { class: 'ish-tip ish-tip--url' }, link, bubble)
+}
+
+/** Toggle switch bound to a real enable/disable action. */
+function enableSwitch(on: boolean, title: string, onChange: (next: boolean) => void): HTMLElement {
+  const input = el('input', {
+    type: 'checkbox',
+    class: 'ish-switch__input',
+    checked: on,
+    'aria-label': title,
+    title,
+    onChange: () => onChange(input.checked),
+  })
+  const track = el('span', { class: 'ish-switch__track' }, el('span', { class: 'ish-switch__thumb' }))
+  return el('label', { class: 'ish-switch', title }, input, track)
 }
 
 export class SetupView {
@@ -29,6 +170,8 @@ export class SetupView {
   private busy = false
   private metaReady = false
   private lines: string[] = []
+  private lastSources: SourceInfo[] = []
+  private lastMarketplaces: MarketplaceInfo[] = []
 
   constructor(host: SetupHost) {
     this.host = host
@@ -84,7 +227,6 @@ export class SetupView {
           target: '_blank', rel: 'noreferrer' }, icon('lucide:book-open'), '项目文档')),
       notes)
 
-    // The buttons that need metadata stay disabled until it loads.
     this.applyBtn.disabled = true
     this.restoreBtn.disabled = true
   }
@@ -116,6 +258,8 @@ export class SetupView {
         this.host.listSources(),
         this.host.listMarketplaces().catch(() => [] as MarketplaceInfo[]),
       ])
+      this.lastSources = sources
+      this.lastMarketplaces = marketplaces
       this.renderStatus(sources, marketplaces)
     } catch (e) {
       this.pushLog('读取状态失败：' + errMsg(e))
@@ -169,13 +313,44 @@ export class SetupView {
     this.refreshBtn.disabled = on
     this.formatSelect.disabled = on
     this.keepOfficialCheck.disabled = on
+    this.statusList.classList.toggle('ish-status--busy', on)
+  }
+
+  private async toggleSource(s: SourceInfo, next: boolean): Promise<void> {
+    if (this.busy) return
+    this.busy = true
+    this.setBusy(true)
+    try {
+      await this.host.setSourceEnabled(s.id, next)
+      this.pushLog(`${next ? '已启用' : '已停用'}源 ${s.name || s.id}`)
+      await this.refresh()
+    } catch (e) {
+      this.pushLog(`切换 ${s.name || s.id} 失败：${errMsg(e)}`)
+      this.renderStatus(this.lastSources, this.lastMarketplaces)
+    } finally {
+      this.busy = false
+      this.setBusy(false)
+    }
+  }
+
+  private async toggleMarketplace(m: MarketplaceInfo, next: boolean): Promise<void> {
+    if (this.busy) return
+    this.busy = true
+    this.setBusy(true)
+    try {
+      await this.host.setMarketplaceEnabled(m.id, next)
+      this.pushLog(`${next ? '已启用' : '已停用'}插件 marketplace ${m.id}`)
+      await this.refresh()
+    } catch (e) {
+      this.pushLog(`切换插件 marketplace ${m.id} 失败：${errMsg(e)}`)
+      this.renderStatus(this.lastSources, this.lastMarketplaces)
+    } finally {
+      this.busy = false
+      this.setBusy(false)
+    }
   }
 
   private renderStatus(sources: SourceInfo[], marketplaces: MarketplaceInfo[]): void {
-    const ours = (id: string) => id.startsWith('localai-cn')
-    const active = (s: SourceInfo) => Boolean(s.enabled && !s.suspended)
-    const shipped = (s: SourceInfo) => Boolean(s.default)
-      || ['localai', 'localai-backends', 'official', 'official-models', 'official-backends'].includes(s.id)
     const cnOn = sources.some((s) => ours(s.id) && active(s))
     const officialOn = sources.some((s) => shipped(s) && active(s)
       && (s.kind === 'model' || s.kind === 'backend' || s.kind === 'addon'))
@@ -187,40 +362,83 @@ export class SetupView {
 
     this.statusList.replaceChildren()
 
-    const libSources = sources.filter((s) => s.kind === 'model' || s.kind === 'backend' || s.kind === 'addon')
-    this.statusList.append(el('div', { class: 'ish-setup__group-title' }, '模型 / 后端 / 附加组件 source'))
-    if (!libSources.length) {
-      this.statusList.append(el('div', { class: 'ish-empty' },
-        icon('lucide:info'), el('p', { class: 'ish-empty__text' }, '没有读取到 library source。')))
-    }
-    for (const s of libSources) {
-      const on = active(s)
-      const cn = ours(s.id)
-      const tag = cn ? '国内' : (shipped(s) ? '官方' : '其他')
-      const tagCls = cn ? 'ish-chip--ok' : (shipped(s) ? 'ish-chip--muted' : 'ish-chip--warn')
-      this.statusList.append(el('div', { class: 'ish-status__row' },
-        el('span', { class: 'ish-chip ' + (on ? 'ish-chip--ok' : 'ish-chip--muted') }, on ? '已启用' : '已停用'),
-        el('span', { class: 'ish-chip ' + tagCls }, tag),
-        el('span', { class: 'ish-status__kind' }, s.kind),
-        el('code', { class: 'ish-status__id' }, s.id),
-        el('span', { class: 'ish-status__url', title: s.url || '' }, s.url || '')))
+    for (const g of GROUPS) {
+      const items = sources.filter((s) => s.kind === g.key)
+      const ordered = orderSources(items, g.officialOrder, g.partnerOf,
+        (s) => ours(s.id), (s) => shipped(s))
+      this.statusList.append(this.groupBlock(g.title, g.icon, ordered,
+        (s) => this.sourceCard(s)))
     }
 
-    this.statusList.append(el('div', { class: 'ish-setup__group-title' }, '插件 marketplace'))
-    if (!marketplaces.length) {
-      this.statusList.append(el('div', { class: 'ish-muted' }, '没有读取到插件 marketplace。'))
+    const mpOrdered = orderSources<MarketplaceInfo>(
+      marketplaces, ['localai'], () => 'localai-cn',
+      (m) => ours(m.id), (m) => Boolean(m.default) || m.id === 'localai',
+    )
+    this.statusList.append(this.groupBlock('插件 marketplace', 'lucide:plug', mpOrdered,
+      (m) => this.marketplaceCard(m)))
+  }
+
+  private groupBlock<T>(
+    title: string,
+    ico: string,
+    items: T[],
+    render: (item: T) => HTMLElement,
+  ): HTMLElement {
+    const head = el('div', { class: 'ish-group__head' },
+      icon(ico), el('span', { class: 'ish-group__title' }, title),
+      el('span', { class: 'ish-group__count' }, String(items.length)))
+    const grid = el('div', { class: 'ish-group__grid' })
+    if (!items.length) {
+      grid.append(el('div', { class: 'ish-empty ish-empty--sm' },
+        el('p', { class: 'ish-empty__text' }, '暂无该类别的源。')))
+    } else {
+      for (const item of items) grid.append(render(item))
     }
-    for (const m of marketplaces) {
-      const on = Boolean(m.enabled ?? m.active)
-      const cn = ours(m.id)
-      this.statusList.append(el('div', { class: 'ish-status__row' },
-        el('span', { class: 'ish-chip ' + (on ? 'ish-chip--ok' : 'ish-chip--muted') }, on ? '已启用' : '已停用'),
-        el('span', { class: 'ish-chip ' + (cn ? 'ish-chip--ok' : 'ish-chip--muted') }, cn ? '国内' : '官方'),
-        el('span', { class: 'ish-status__kind' }, 'plugin'),
-        el('code', { class: 'ish-status__id' }, m.id),
-        el('span', { class: 'ish-status__url', title: m.location || '' }, m.location || ''),
-        m.lastError ? el('span', { class: 'ish-status__error', title: m.lastError }, '刷新失败') : null))
-    }
+    return el('section', { class: 'ish-group' }, head, grid)
+  }
+
+  private sourceCard(s: SourceInfo): HTMLElement {
+    const on = active(s)
+    const cn = ours(s.id)
+    const official = shipped(s)
+    const originTag = cn ? '国内' : (official ? '官方' : '其他')
+    const originCls = cn ? 'ish-tag--ok' : (official ? 'ish-tag--accent' : 'ish-tag--muted')
+    const tags = el('div', { class: 'ish-card__tags' },
+      el('span', { class: 'ish-tag ' + (on ? 'ish-tag--ok' : 'ish-tag--muted') }, on ? '已启用' : '已停用'),
+      el('span', { class: 'ish-tag ' + originCls }, originTag),
+      s.format ? el('span', { class: 'ish-tag ish-tag--muted' }, s.format) : null,
+      urlTag(s.url || ''))
+
+    return el('article', { class: 'ish-card' + (on ? '' : ' ish-card--off') },
+      el('div', { class: 'ish-card__head' },
+        el('h3', { class: 'ish-card__title' }, s.name || s.id),
+        infoTip(describeSource(s)),
+        el('span', { class: 'ish-card__switch' },
+          enableSwitch(on, `${on ? '停用' : '启用'} ${s.name || s.id}`,
+            (next) => { void this.toggleSource(s, next) }))),
+      tags)
+  }
+
+  private marketplaceCard(m: MarketplaceInfo): HTMLElement {
+    const on = Boolean(m.enabled ?? m.active)
+    const cn = ours(m.id)
+    const originTag = cn ? '国内' : (m.default ? '官方' : '其他')
+    const originCls = cn ? 'ish-tag--ok' : (m.default ? 'ish-tag--accent' : 'ish-tag--muted')
+    const title = m.name && m.name !== 'localai' ? m.name : m.id
+    const tags = el('div', { class: 'ish-card__tags' },
+      el('span', { class: 'ish-tag ' + (on ? 'ish-tag--ok' : 'ish-tag--muted') }, on ? '已启用' : '已停用'),
+      el('span', { class: 'ish-tag ' + originCls }, originTag),
+      urlTag(m.location || ''),
+      m.lastError ? el('span', { class: 'ish-tag ish-tag--error', title: m.lastError }, '刷新失败') : null)
+
+    return el('article', { class: 'ish-card' + (on ? '' : ' ish-card--off') },
+      el('div', { class: 'ish-card__head' },
+        el('h3', { class: 'ish-card__title' }, title),
+        infoTip(describeMarketplace(m)),
+        el('span', { class: 'ish-card__switch' },
+          enableSwitch(on, `${on ? '停用' : '启用'}插件市场 ${m.id}`,
+            (next) => { void this.toggleMarketplace(m, next) }))),
+      tags)
   }
 
   private pushLog(line: string): void {

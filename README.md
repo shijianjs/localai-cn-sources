@@ -19,7 +19,7 @@
 
 ## 快速开始
 
-1. **装插件**：从 [GitHub Release](https://github.com/shijianjs/localai-cn-sources/releases/latest) 下载预编译的 `cn-sources-0.1.0-linux-amd64.zip`，在 LocalAI「附加组件 → 从文件安装」上传；或把插件索引 URL
+1. **装插件**：从 [GitHub Release](https://github.com/shijianjs/localai-cn-sources/releases/latest) 下载预编译的 `cn-sources-0.1.1-linux-amd64.zip`，在 LocalAI「附加组件 → 从文件安装」上传；或把插件索引 URL
    `https://gh-proxy.com/https://github.com/shijianjs/localai-cn-sources/releases/latest/download/addons-index.yaml`
    注册为 addon library source 后从目录一键安装。
 2. **切换国内源**：打开 [http://localhost:6547/app/addons/cn-sources/setup](http://localhost:6547/app/addons/cn-sources/setup)，确认格式与选项后点「一键切换国内源」，然后重启 LocalAI。

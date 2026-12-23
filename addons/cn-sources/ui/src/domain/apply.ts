@@ -20,9 +20,12 @@ export interface SourceInfo {
 
 export interface MarketplaceInfo {
   id: string
+  name?: string
   location?: string
   enabled?: boolean
   active?: boolean
+  default?: boolean
+  suspended?: boolean
   lastError?: string
 }
 
@@ -113,6 +116,16 @@ export async function listSources(api: HostApi): Promise<SourceInfo[]> {
 export async function listMarketplaces(api: HostApi): Promise<MarketplaceInfo[]> {
   const data = (await api.call('GET', '/api/plugins/marketplaces')) as { marketplaces?: MarketplaceInfo[] } | null
   return Array.isArray(data?.marketplaces) ? data.marketplaces : []
+}
+
+/** Toggle one library source on/off (used by the per-card enable switch). */
+export async function setSourceEnabled(api: HostApi, id: string, enabled: boolean): Promise<void> {
+  await api.call('POST', `/api/library/sources/${seg(id)}/${enabled ? 'enable' : 'disable'}`)
+}
+
+/** Toggle one plugin marketplace on/off (used by the per-card enable switch). */
+export async function setMarketplaceEnabled(api: HostApi, id: string, enabled: boolean): Promise<void> {
+  await api.call('PUT', `/api/plugins/marketplaces/${seg(id)}`, { enabled })
 }
 
 /** Switch LocalAI to the mirrored indexes (mirrors apply_sources.py). */
