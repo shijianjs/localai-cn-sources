@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T00:26:19Z",
+  "generatedAt": "2026-12-24T00:14:23Z",
   "localaiVersion": "v5.2.0",
   "upstream": {
     "models_gallery": "https://index.localai.io/models",
@@ -143,9 +143,9 @@
     "ociAllowlist": {
       "url": "https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt",
       "enabled": true,
-      "patterns": 1426
+      "patterns": 1427
     },
-    "modelscopeRequests": 19,
+    "modelscopeRequests": 0,
     "modelscopeMatches": 2373,
     "modelscopeErrors": 0
   }
