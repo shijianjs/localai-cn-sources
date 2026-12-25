@@ -1,24 +1,24 @@
 {
-  "generatedAt": "2026-12-25T00:09:12Z",
+  "generatedAt": "2026-12-25T23:55:40Z",
   "stats": {
     "models_gallery": {
-      "entries": 2174,
-      "files": 4801,
+      "entries": 2177,
+      "files": 4815,
       "config_inlined": 728,
-      "config_stub_dropped": 1420,
+      "config_stub_dropped": 1423,
       "config_proxied": 2,
-      "files_modelscope": 2927,
-      "files_hf_mirror": 1737,
+      "files_modelscope": 2931,
+      "files_hf_mirror": 1747,
       "files_github_proxied": 137
     },
     "models_library": {
-      "entries": 2174,
-      "files": 4801,
+      "entries": 2177,
+      "files": 4815,
       "config_inlined": 728,
-      "config_stub_dropped": 1420,
+      "config_stub_dropped": 1423,
       "config_proxied": 2,
-      "files_modelscope": 2927,
-      "files_hf_mirror": 1737,
+      "files_modelscope": 2931,
+      "files_hf_mirror": 1747,
       "files_github_proxied": 137
     },
     "backends_gallery": {
@@ -46,8 +46,8 @@
       "enabled": true,
       "patterns": 1429
     },
-    "modelscopeRequests": 0,
-    "modelscopeMatches": 2373,
+    "modelscopeRequests": 11,
+    "modelscopeMatches": 2376,
     "modelscopeErrors": 0
   }
 }
