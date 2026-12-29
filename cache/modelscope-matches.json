@@ -3411,6 +3411,13 @@
    },
    "checkedAt": "2026-12-18"
   },
+  "antirez/deepseek-v4.1-flash-gguf": {
+   "candidates": [],
+   "checked": {
+    "DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf|72090daaef7e4337a7a2800cb9cc5a4293feadac97215a7bae8746ee4bc474c9": null
+   },
+   "checkedAt": "2026-12-29"
+  },
   "antirez/mistral-5-nano-gguf": {
    "candidates": [],
    "checked": {
@@ -11928,6 +11935,6 @@
    "checkedAt": "2026-12-18"
   }
  },
- "updatedAt": "2026-12-27T23:46:41Z",
+ "updatedAt": "2026-12-29T02:56:45Z",
  "version": 1
 }

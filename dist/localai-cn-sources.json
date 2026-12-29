@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T23:46:23Z",
+  "generatedAt": "2026-12-29T02:56:22Z",
   "localaiVersion": "v5.2.0",
   "upstream": {
     "models_gallery": "https://index.localai.io/models",
@@ -101,33 +101,33 @@
   ],
   "stats": {
     "models_gallery": {
-      "entries": 2175,
-      "files": 4811,
+      "entries": 2176,
+      "files": 4814,
       "config_inlined": 728,
-      "config_stub_dropped": 1421,
+      "config_stub_dropped": 1422,
       "config_proxied": 2,
-      "files_modelscope": 2931,
-      "files_hf_mirror": 1743,
+      "files_modelscope": 2933,
+      "files_hf_mirror": 1744,
       "files_github_proxied": 137
     },
     "models_library": {
-      "entries": 2175,
-      "files": 4811,
+      "entries": 2176,
+      "files": 4814,
       "config_inlined": 728,
-      "config_stub_dropped": 1421,
+      "config_stub_dropped": 1422,
       "config_proxied": 2,
-      "files_modelscope": 2931,
-      "files_hf_mirror": 1743,
+      "files_modelscope": 2933,
+      "files_hf_mirror": 1744,
       "files_github_proxied": 137
     },
     "backends_gallery": {
-      "entries": 1028,
-      "oci_rewritten": 1763,
+      "entries": 966,
+      "oci_rewritten": 1659,
       "oci_not_allowlisted": 0
     },
     "backends_library": {
-      "entries": 1169,
-      "oci_rewritten": 2045,
+      "entries": 1101,
+      "oci_rewritten": 1929,
       "oci_not_allowlisted": 0
     },
     "addons": {
@@ -143,9 +143,9 @@
     "ociAllowlist": {
       "url": "https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt",
       "enabled": true,
-      "patterns": 1429
+      "patterns": 1361
     },
-    "modelscopeRequests": 0,
+    "modelscopeRequests": 3,
     "modelscopeMatches": 2376,
     "modelscopeErrors": 0
   }
