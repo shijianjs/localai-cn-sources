@@ -1,40 +1,40 @@
 {
-  "generatedAt": "2026-12-29T02:56:22Z",
+  "generatedAt": "2026-12-30T01:19:02Z",
   "stats": {
     "models_gallery": {
-      "entries": 2176,
-      "files": 4814,
+      "entries": 2216,
+      "files": 4895,
       "config_inlined": 728,
-      "config_stub_dropped": 1422,
+      "config_stub_dropped": 1462,
       "config_proxied": 2,
-      "files_modelscope": 2933,
-      "files_hf_mirror": 1744,
+      "files_modelscope": 3010,
+      "files_hf_mirror": 1748,
       "files_github_proxied": 137
     },
     "models_library": {
-      "entries": 2176,
-      "files": 4814,
+      "entries": 2216,
+      "files": 4895,
       "config_inlined": 728,
-      "config_stub_dropped": 1422,
+      "config_stub_dropped": 1462,
       "config_proxied": 2,
-      "files_modelscope": 2933,
-      "files_hf_mirror": 1744,
+      "files_modelscope": 3010,
+      "files_hf_mirror": 1748,
       "files_github_proxied": 137
     },
     "backends_gallery": {
-      "entries": 966,
-      "oci_rewritten": 1659,
-      "oci_not_allowlisted": 0
+      "entries": 972,
+      "oci_rewritten": 0,
+      "oci_not_allowlisted": 1667
     },
     "backends_library": {
-      "entries": 1101,
-      "oci_rewritten": 1929,
-      "oci_not_allowlisted": 0
+      "entries": 1107,
+      "oci_rewritten": 0,
+      "oci_not_allowlisted": 1937
     },
     "addons": {
       "entries": 128,
-      "oci_rewritten": 128,
-      "oci_not_allowlisted": 0
+      "oci_rewritten": 0,
+      "oci_not_allowlisted": 128
     },
     "fetchErrors": {},
     "plugins": {
@@ -44,10 +44,10 @@
     "ociAllowlist": {
       "url": "https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt",
       "enabled": true,
-      "patterns": 1361
+      "patterns": 15026
     },
-    "modelscopeRequests": 3,
-    "modelscopeMatches": 2376,
+    "modelscopeRequests": 8,
+    "modelscopeMatches": 2416,
     "modelscopeErrors": 0
   }
 }
