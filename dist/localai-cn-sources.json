@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T01:19:02Z",
+  "generatedAt": "2026-12-31T01:00:00Z",
   "localaiVersion": "v5.2.0",
   "upstream": {
     "models_gallery": "https://index.localai.io/models",
@@ -101,12 +101,12 @@
   ],
   "stats": {
     "models_gallery": {
-      "entries": 2216,
-      "files": 4895,
+      "entries": 2218,
+      "files": 4903,
       "config_inlined": 728,
-      "config_stub_dropped": 1462,
+      "config_stub_dropped": 1464,
       "config_proxied": 2,
-      "files_modelscope": 3010,
+      "files_modelscope": 3018,
       "files_hf_mirror": 1748,
       "files_github_proxied": 137
     },
@@ -143,10 +143,10 @@
     "ociAllowlist": {
       "url": "https://raw.githubusercontent.com/DaoCloud/public-image-mirror/main/allows.txt",
       "enabled": true,
-      "patterns": 15026
+      "patterns": 15040
     },
-    "modelscopeRequests": 8,
-    "modelscopeMatches": 2416,
+    "modelscopeRequests": 1,
+    "modelscopeMatches": 2418,
     "modelscopeErrors": 0
   }
 }

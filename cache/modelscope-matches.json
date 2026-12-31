@@ -11370,6 +11370,16 @@
    },
    "checkedAt": "2026-12-18"
   },
+  "unsloth/Qwen-Image-2.1-Turbo-GGUF": {
+   "candidates": [
+    "unsloth/Qwen-Image-2.1-Turbo-GGUF"
+   ],
+   "checked": {
+    "qwen-image-2.1-turbo-Q4_K_M.gguf|8940e8b522af886e0c0f5afddf720e82dd223cb9a43580b5f61c4d740452ac20": "https://modelscope.cn/models/unsloth/Qwen-Image-2.1-Turbo-GGUF/resolve/e1a2807ff5ac7717fb77d791393bf47b685172db/qwen-image-2.1-turbo-Q4_K_M.gguf",
+    "qwen-image-2.1-turbo-Q8_0.gguf|399d2ddc3636f36456e2f5bfa57187da4e38721bc046430317f42a9eab5b1712": "https://modelscope.cn/models/unsloth/Qwen-Image-2.1-Turbo-GGUF/resolve/0331037889cff0eb06d6f9ee97db856b2fb9228d/qwen-image-2.1-turbo-Q8_0.gguf"
+   },
+   "checkedAt": "2026-12-31"
+  },
   "unsloth/Qwen3-4B-GGUF": {
    "candidates": [
     "unsloth/Qwen3-4B-GGUF"
@@ -11995,6 +12005,6 @@
    "checkedAt": "2026-12-18"
   }
  },
- "updatedAt": "2026-12-30T01:19:21Z",
+ "updatedAt": "2026-12-31T01:00:14Z",
  "version": 1
 }
